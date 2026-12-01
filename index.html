@@ -148,6 +148,51 @@
     .cert-actions{display:none!important}
   }
 
+  /* 📚 상품 학습관 */
+  #learnScreen{z-index:9}
+  .learn{max-width:1060px;height:min(88vh,780px);display:flex;flex-direction:column;text-align:left;padding:18px 20px}
+  .learn-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .learn-head h1{font-size:28px;margin:0 auto 0 0}
+  #learnSearch{font-family:var(--font);font-size:16px;padding:9px 14px;border:3px solid var(--cream-dark);border-radius:999px;outline:none;min-width:220px;color:var(--ink)}
+  #learnSearch:focus{border-color:var(--green)}
+  .learn-body{display:grid;grid-template-columns:270px 1fr;gap:14px;min-height:0;flex:1}
+  .learn-toc,.learn-view{overflow:auto;background:#fff;border-radius:20px;padding:12px}
+  .learn-toc .topic{display:block;width:100%;text-align:left;font-family:var(--font);font-size:16px;color:var(--ink);background:#fffaf0;border:3px solid #efe1bd;border-radius:16px;padding:9px 12px;margin-bottom:8px;cursor:pointer}
+  .learn-toc .topic.on{border-color:var(--green);background:#eef9ea}
+  .learn-toc .topic small{display:block;font-size:12px;color:var(--ink-soft);margin-top:3px}
+  .learn-toc .subs{margin:-2px 0 10px 10px;padding:0;list-style:none;font-size:14px}
+  .learn-toc .subs a{display:block;color:var(--ink-soft);text-decoration:none;padding:3px 6px;border-radius:8px;cursor:pointer}
+  .learn-toc .subs a:hover{background:#f6eedb;color:var(--ink)}
+  .learn-empty{color:var(--ink-soft);font-size:15px;padding:12px;text-align:center}
+  .badge{display:inline-block;font-size:12px;border-radius:999px;padding:2px 9px;margin-left:4px;vertical-align:middle}
+  .badge.review{background:#fff2cc;color:#9a6a00}.badge.approved{background:#dff5d8;color:#2f7a2b}.badge.practice{background:#e4f4ff;color:#2f7fb5}
+  .learn-view h2{font-size:26px;margin:0 0 4px;color:#3f8f3d}
+  .learn-view .meta{font-size:13px;color:var(--ink-soft);margin-bottom:10px}
+  .learn-view section{border-top:2px dashed #efe1bd;padding:12px 2px;scroll-margin-top:8px}
+  .learn-view section h3{font-size:19px;margin:0 0 8px}
+  .learn-view section.flash{animation:flash 1.6s ease}
+  @keyframes flash{0%,40%{background:#fff3b0}100%{background:transparent}}
+  .learn-view ul{margin:0;padding-left:20px;font-size:16px;line-height:1.7}
+  .learn-view details{background:#fffaf0;border-radius:14px;padding:8px 12px;margin-bottom:8px}
+  .learn-view details summary{cursor:pointer;font-size:17px}
+  .learn-view .ex{background:#f3f9ff;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:15px;line-height:1.6}
+  .learn-view table{border-collapse:collapse;width:100%;font-size:15px}
+  .learn-view th,.learn-view td{border:2px solid #efe1bd;padding:6px 8px;text-align:left;vertical-align:top}
+  .learn-view th{background:#fff6e0}
+  .learn-view .talk{background:#eef9ea;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.7}
+  .learn-view .caution li{color:#b4463a}
+  .learn-view .src{font-size:13px;color:var(--ink-soft);line-height:1.6}
+  .lq{background:#fffaf0;border:3px solid #efe1bd;border-radius:16px;padding:10px 12px;margin-bottom:10px}
+  .lq .qt{font-size:16px;margin-bottom:8px}
+  .lq .qt i{font-style:normal;font-size:12px;background:#e4f4ff;color:#2f7fb5;border-radius:999px;padding:1px 8px;margin-right:6px}
+  .lq button.ch{display:block;width:100%;text-align:left;font-family:var(--font);font-size:15px;color:var(--ink);background:#fff;border:2px solid #efe1bd;border-radius:12px;padding:7px 10px;margin-bottom:6px;cursor:pointer}
+  .lq button.ch.correct{border-color:var(--green);background:#e9f8e4}.lq button.ch.wrong{border-color:var(--red);background:#fde9e6}
+  .lq .fb{font-size:15px;line-height:1.6;margin-top:6px}
+  .lq .fb a{color:#2f7fb5;cursor:pointer;text-decoration:underline}
+  .lq .rec{font-size:12px;color:var(--ink-soft)}
+  .read-btn{font-family:var(--font);font-size:15px;border:0;border-radius:999px;padding:8px 16px;background:#e4f4ff;color:#2f7fb5;cursor:pointer}
+  @media(max-width:760px){.learn-body{grid-template-columns:1fr}.learn-toc{max-height:180px}}
+
   #toast{position:fixed;top:22px;left:50%;transform:translateX(-50%);background:var(--yellow);color:var(--ink);border-radius:999px;padding:10px 24px;font-size:18px;box-shadow:0 6px 18px #0003;z-index:8}
 </style>
 </head>
@@ -168,6 +213,7 @@
 <div id="soundBar" class="hidden">
   <button id="bgmBtn" class="pill" type="button">🎵 배경음 켜짐</button>
   <button id="sfxBtn" class="pill" type="button">🔊 효과음 켜짐</button>
+  <button id="learnBtn" class="pill" type="button">📚 상품 학습</button>
   <button id="bookBtn" class="pill" type="button">📖 도감</button>
   <button id="noteBtn" class="pill" type="button">📒 오답 노트</button>
   <button id="certBtn" class="pill hidden" type="button">📜 수료증</button>
@@ -213,6 +259,21 @@
     <div class="scard-head"><span class="ic" id="cardIcon"></span><h1 id="cardTitle"></h1></div>
     <ul class="points" id="cardPoints"></ul>
     <div class="actions"><button id="cardNext" class="big-btn" type="button">다음 ▶</button></div>
+  </div>
+</div>
+
+<div id="learnScreen" class="overlay soft hidden">
+  <div class="card learn">
+    <div class="learn-head">
+      <h1>📚 상품 학습관</h1>
+      <input id="learnSearch" type="search" placeholder="🔍 제목·상품명·태그 검색" aria-label="학습 주제 검색">
+      <button id="learnContinue" class="pill" type="button">▶ 이어 읽기</button>
+      <button id="learnClose" class="pill" type="button">✕ 닫기 (Esc)</button>
+    </div>
+    <div class="learn-body">
+      <nav id="learnToc" class="learn-toc"></nav>
+      <article id="learnView" class="learn-view"></article>
+    </div>
   </div>
 </div>
 
@@ -435,6 +496,34 @@ const TIPS_PRACTICE = [
 ];
 let tipBank = TIPS_PRACTICE;
 
+// ── 📚 상품 학습관 ──
+// 실제 학습 내용은 quizzes.json '상품학습'(주제)과 '학습문제'(이해 확인 문제)에 있고, 잠금 파일 안에만 들어 있어요.
+// 학습관 문제는 연습용이라 포인트·별·수료·문 해금에 영향이 없어요. 위치는 map_config.js 의 learningHall.
+// 아래는 교육 파일이 없을 때 보여주는 가상의 연습용 예시입니다 (실제 교육 내용 아님).
+const LEARN_PRACTICE = [{
+  id: 'L-demo', title: '연습용 예시: 상담 전 확인 질문', category: '상품안내', tags: ['예시', '연습'],
+  summary: ['이 주제는 화면 연습용 가상 예시예요.', '실제 교육 내용은 비밀번호로 잠금을 풀면 보여요.', '상품을 설명하기 전에 고객의 상황을 먼저 여쭤봐요.'],
+  sections: [{ id: 'what', title: '무엇인가요', points: ['고객이 무엇을 원하는지 먼저 듣는 단계예요.'] }],
+  relatedQuizIds: ['LQ-demo-1'], sources: [{ doc: '연습용 가상 예시', page: 0 }],
+  verification: { status: 'practice', note: '연습용 가상 예시 (실제 교육 내용 아님)' },
+}];
+const LEARN_PRACTICE_Q = [{
+  id: 'LQ-demo-1', topicId: 'L-demo', sectionId: 'what', type: 'basic',
+  question: '상품 설명 전에 먼저 할 일로 알맞은 것은?', choices: ['고객의 상황과 원하는 점을 여쭤본다', '가장 비싼 구성부터 안내한다'],
+  answer: 0, hint: '설명보다 듣기가 먼저예요.', explain: '고객 상황을 알아야 맞는 설명을 할 수 있어요.',
+}];
+let learnBank = LEARN_PRACTICE, learnQuizBank = LEARN_PRACTICE_Q;
+function validTopic(t) {
+  const text = v => typeof v === 'string' && v.trim().length > 0;
+  return t && text(t.id) && text(t.title) && Array.isArray(t.summary) && t.summary.length > 0 &&
+    Array.isArray(t.sections) && t.sections.length > 0 && t.sections.every(x => x && text(x.id) && text(x.title));
+}
+// 학습 기록: 내용이 바뀌면(버전이 달라지면) 예전 기록을 새 내용의 기록으로 인정하지 않아요
+function learnVersion() { const s = JSON.stringify([learnBank, learnQuizBank]); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'v' + (h >>> 0).toString(36); }
+function newLearnRecord() { return { v: learnVersion(), read: {}, first: {}, last: {}, lastTopic: '', lastSection: '' }; }
+// 처음 푼 결과(first)는 한 번만 기록하고, 다시 푼 결과(last)는 따로 기록해요
+function recordLearnAnswer(rec, qid, correct) { if (!(qid in rec.first)) rec.first[qid] = !!correct; rec.last[qid] = !!correct; return rec; }
+
 // ── 오답 노트 (복습 선생님) ── 위치는 map_config.js 의 npcs.review
 const REVIEW = { name: '부엉 선생님', reward: 20 };
 
@@ -458,27 +547,33 @@ function validQuiz(q) {
 }
 
 // 풀린 교육 데이터를 카테고리별로 검사해서 적용 (잘못된 부분만 연습용으로 대체)
+const notHeld = x => !(x && x.verification && x.verification.status === 'hold'); // 보류 항목은 출제하지 않아요
+const keepList = list => Array.isArray(list) ? list.filter(notHeld) : list;
 function applyQuizData(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid quiz categories');
   const next = {};
   NPCS.forEach(n => {
-    const questions = data[QUIZ_CATEGORIES[n.id]];
+    const questions = keepList(data[QUIZ_CATEGORIES[n.id]]);
     const valid = Array.isArray(questions) && questions.length > 0 && questions.every(validQuiz);
     next[n.id] = valid ? questions : [n.quiz];
     if (!valid) console.warn('기존 퀴즈 사용: ' + QUIZ_CATEGORIES[n.id]);
   });
   quizBank = next;
-  const cs = data['고객 응대'];
+  const cs = keepList(data['고객 응대']);
   if (Array.isArray(cs) && cs.length > 0 && cs.every(validQuiz)) customerBank = cs;
   else console.warn('연습용 고객 응대 사용');
-  const tp = data['꿀팁'], areas = ['plaza'].concat(NPCS.map(n => n.id));
+  const tp = keepList(data['꿀팁']), areas = ['plaza'].concat(NPCS.map(n => n.id));
   const validTip = t => t && typeof t.title === 'string' && t.title.trim() && typeof t.text === 'string' && t.text.trim() && areas.includes(t.area);
   if (Array.isArray(tp) && tp.length > 0 && tp.every(validTip)) tipBank = tp;
   else console.warn('연습용 꿀팁 사용');
   const cd = data['요약카드'] || {}, cards = {};
   const validCard = c => c && typeof c.title === 'string' && c.title.trim() && Array.isArray(c.points) && c.points.length > 0 && c.points.every(p => typeof p === 'string');
-  NPCS.forEach(n => { const list = cd[QUIZ_CATEGORIES[n.id]]; cards[n.id] = Array.isArray(list) && list.length && list.every(validCard) ? list : CARDS_PRACTICE[n.id] || []; });
+  NPCS.forEach(n => { const list = keepList(cd[QUIZ_CATEGORIES[n.id]]); cards[n.id] = Array.isArray(list) && list.length && list.every(validCard) ? list : CARDS_PRACTICE[n.id] || []; });
   cardBank = cards;
+  // 상품 학습관: 잘못된 주제 하나는 건너뛰고 나머지는 그대로 보여줘요
+  const lt = (Array.isArray(data['상품학습']) ? data['상품학습'] : []).filter(t => notHeld(t) && validTopic(t));
+  const lq = (Array.isArray(data['학습문제']) ? data['학습문제'] : []).filter(q => notHeld(q) && validQuiz(q) && q.id && lt.some(t => t.id === q.topicId));
+  if (lt.length) { learnBank = lt; learnQuizBank = lq; } else console.warn('연습용 학습관 예시 사용');
 }
 
 // ── 비밀번호 잠금 ── (실제 교육 내용은 quizzes.lock.js 안에 암호화되어 있어요)
@@ -529,6 +624,7 @@ const DEFAULT_MAP = {
     { type: 'lamp', x: 1640, y: 1130 }, { type: 'lamp', x: 2200, y: 1130 }, { type: 'lamp', x: 1700, y: 1390 }, { type: 'lamp', x: 2140, y: 1390 },
     { type: 'sign', x: 2040, y: 1460 }, { type: 'dock', x: 1920, y: 2150 },
   ],
+  learningHall: { x: 2200, y: 770 },
   trees: 'auto', colliders: [], occluders: [],
 };
 const MAP = Object.assign({}, DEFAULT_MAP, window.MAP_CONFIG || {});
@@ -689,7 +785,7 @@ function getSprite(type) { if (!SPRITES[type]) SPRITES[type] = PAINTERS[type]();
 const FOOTPRINT = {
   campus: { rx: 300, ry: 150 }, cafe: { rx: 230, ry: 115 }, lighthouse: { rx: 90, ry: 46 }, hut: { rx: 80, ry: 40 },
   fountain: { rx: 120, ry: 60 }, library: { rx: 80, ry: 40 }, parasol: { rx: 46, ry: 23 }, bench: { rx: 50, ry: 22 },
-  lamp: { rx: 12, ry: 7 }, sign: { rx: 50, ry: 18 }, rock: { rx: 46, ry: 24 }, dock: null, tree: { rx: 20, ry: 10 }, bush: { rx: 26, ry: 13 },
+  lamp: { rx: 12, ry: 7 }, learnBoard: { rx: 70, ry: 16 }, sign: { rx: 50, ry: 18 }, rock: { rx: 46, ry: 24 }, dock: null, tree: { rx: 20, ry: 10 }, bush: { rx: 26, ry: 13 },
 };
 const PAINTERS = {
   campus: () => sprite(720, 560, 360, 430, g => {
@@ -812,6 +908,13 @@ const PAINTERS = {
   tree0: () => paintTree(['#5cb85c', '#6cc46a', '#4fa94f']),
   tree1: () => paintTree(['#7ccf6a', '#8fda7a', '#68b958']),
   tree2: () => paintTree(['#4fa96e', '#62bd80', '#3f935c'], true),
+  learnBoard: () => sprite(200, 200, 100, 186, g => {
+    ell(g, 100, 186, 76, 16, 'rgba(0,0,0,.14)');
+    g.fillStyle = '#8a5a3b'; g.fillRect(40, 96, 10, 90); g.fillRect(150, 96, 10, 90);
+    rrect(g, 10, 22, 180, 92, 18, '#e4f4ff', OL, 4);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '36px ' + FONT; g.fillText('📚', 100, 52);
+    g.fillStyle = '#2f7fb5'; g.font = '24px ' + FONT; g.fillText('상품 학습관', 100, 92);
+  }),
   bush: () => sprite(90, 70, 45, 60, g => {
     ell(g, 45, 60, 38, 12, 'rgba(0,0,0,.14)');
     [[28, 44, 20], [60, 44, 20], [44, 32, 22]].forEach(([x, y, r]) => ell(g, x, y, r, r * 0.9, '#5fb35a', OL, 2.5));
@@ -908,7 +1011,7 @@ const toWorld = (sx, sy) => ({ x: (sx - VW / 2) / cam.zoom + cam.x, y: (sy - VH 
 /* ───────────── 게임 상태 ───────────── */
 const state = { mode: 'start', points: 0, done: {}, wrong: {}, stars: {}, solved: {}, tips: {}, note: {}, finishedShown: false, name: '', title: '', area: '' };
 const keys = new Set();
-let player, npcs = [], nearNpc = null, reviewNpc = null;
+let player, npcs = [], nearNpc = null, reviewNpc = null, learnSpot = null;
 const customers = [], shells = [], statics = [], colliders = [], particles = [], gates = [];
 
 /* ───────────── 캐릭터 그리기 (동물의 숲 느낌 SD 캐릭터) ───────────── */
@@ -990,6 +1093,8 @@ function plantTrees() {
   list.forEach(tr => addStatic(tr.kind || 'tree0', tr.x, tr.y));
 }
 function buildWorld() {
+  // 📚 상품 학습관 입구 (배경 그림을 써도 항상 보여요)
+  if (MAP.learningHall) { addStatic('learnBoard', MAP.learningHall.x, MAP.learningHall.y); learnSpot = { isLearn: true, x: MAP.learningHall.x, y: MAP.learningHall.y + 40, cfg: { name: '📚 상품 학습관' } }; }
   if (!useBgImage) {
     paintGround();
     (MAP.buildings || []).forEach(b => { if (PAINTERS[b.type]) addStatic(b.type, b.x, b.y); });
@@ -1419,6 +1524,120 @@ function closeOverlay() {
   Sound.pop();
 }
 
+/* ───────────── 📚 상품 학습관 ───────────── */
+let learnRecord = null, learnTopicId = '';
+const LEARN_KEY = 'onboardingLearn';
+function learnRec() {
+  if (learnRecord && learnRecord.v === learnVersion()) return learnRecord;
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null'); } catch (e) {}
+  learnRecord = saved && saved.v === learnVersion() ? saved : newLearnRecord(); // 내용이 바뀌었으면 새로 시작
+  return learnRecord;
+}
+function saveLearn() { try { localStorage.setItem(LEARN_KEY, JSON.stringify(learnRec())); } catch (e) {} }
+const escH = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STATUS_LABEL = { review: ['review', '검토 중'], approved: ['approved', '승인'], practice: ['practice', '연습용 예시'] };
+function badge(t) { const v = (t.verification || {}).status, b = STATUS_LABEL[v] || STATUS_LABEL.review; return '<span class="badge ' + b[0] + '">' + b[1] + '</span>'; }
+// 화면의 절 목록 (목차·이동에 사용)
+function topicParts(t) {
+  const parts = [['summary', '핵심 요약']];
+  t.sections.forEach(x => parts.push(['sec-' + x.id, x.title]));
+  if (t.audienceExamples && t.audienceExamples.length) parts.push(['examples', '고객 유형별 활용 예']);
+  if (t.comparison) parts.push(['compare', '비교표']);
+  if (t.talkExample) parts.push(['talk', '상담 예시']);
+  if (t.faqs && t.faqs.length) parts.push(['faq', '자주 묻는 질문']);
+  if (t.cautions && t.cautions.length) parts.push(['caution', '주의할 표현']);
+  parts.push(['quiz', '이해 확인']); parts.push(['source', '근거와 적용 조건']);
+  return parts;
+}
+function openLearn(topicId) {
+  if (state.mode !== 'explore') return;
+  state.mode = 'learn'; keys.clear(); $('prompt').classList.add('hidden');
+  $('learnScreen').classList.remove('hidden'); Sound.pop();
+  $('learnContinue').classList.toggle('hidden', !learnRec().lastTopic);
+  renderToc();
+  const first = topicId || learnRec().lastTopic || (learnBank[0] && learnBank[0].id);
+  if (first) showTopic(first); else $('learnView').innerHTML = '<div class="learn-empty">학습 주제가 아직 없어요.</div>';
+}
+function closeLearn() {
+  $('learnScreen').classList.add('hidden'); keys.clear();
+  if (state.mode === 'learn') state.mode = 'explore';
+  $('learnSearch').blur(); Sound.pop();
+}
+function renderToc() {
+  const q = $('learnSearch').value.trim().toLowerCase(), rec = learnRec();
+  const list = learnBank.filter(t => !q || [t.title].concat(t.tags || [], t.category || '').some(x => String(x).toLowerCase().includes(q)));
+  const toc = $('learnToc'); toc.innerHTML = '';
+  if (!list.length) { toc.innerHTML = '<div class="learn-empty">검색 결과가 없어요.<br>다른 낱말로 찾아보세요.</div>'; return; }
+  list.forEach(t => {
+    const qs = learnQuizBank.filter(x => x.topicId === t.id), ok = qs.filter(x => rec.last[x.id]).length;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'topic' + (t.id === learnTopicId ? ' on' : '');
+    b.innerHTML = escH(t.title) + badge(t) + '<small>' + (rec.read[t.id] ? '📖 읽음 ✓' : '📖 아직 안 읽음') + ' · ✏️ 이해 확인 ' + ok + '/' + qs.length + '</small>';
+    b.onclick = () => showTopic(t.id); toc.appendChild(b);
+    if (t.id === learnTopicId) {
+      const ul = document.createElement('ul'); ul.className = 'subs';
+      topicParts(t).forEach(([key, title]) => { const li = document.createElement('li'), a = document.createElement('a'); a.textContent = title; a.onclick = () => goPart(key); li.appendChild(a); ul.appendChild(li); });
+      toc.appendChild(ul);
+    }
+  });
+}
+function showTopic(id, part) {
+  const t = learnBank.find(x => x.id === id); if (!t) return;
+  learnTopicId = id; const rec = learnRec(); rec.lastTopic = id; saveLearn();
+  const L = arr => '<ul>' + (arr || []).map(p => '<li>' + escH(p) + '</li>').join('') + '</ul>';
+  const v = t.verification || {};
+  let h = '<h2>' + escH(t.title) + badge(t) + '</h2><div class="meta">' + escH(v.note || '') + (v.checkedAt ? ' · 확인일 ' + escH(v.checkedAt) : '') + '</div>';
+  if (t.objectives && t.objectives.length) h += '<div class="meta">🎯 학습 목표: ' + t.objectives.map(escH).join(' / ') + '</div>';
+  h += '<section id="lv-summary"><h3>⭐ 핵심 요약</h3>' + L(t.summary) + '</section>';
+  t.sections.forEach((x, k) => { h += '<section id="lv-sec-' + escH(x.id) + '"><details' + (k === 0 ? ' open' : '') + '><summary>' + escH(x.title) + '</summary>' + L(x.points || x.paragraphs) + '</details></section>'; });
+  if (t.audienceExamples && t.audienceExamples.length) h += '<section id="lv-examples"><h3>👥 고객 유형별 활용 예</h3>' + t.audienceExamples.map(e => '<div class="ex"><b>' + escH(e.who) + '</b><br>🗣️ ' + escH(e.situation) + '<br>💡 ' + escH(e.tip) + '</div>').join('') + '</section>';
+  if (t.comparison) { const c = t.comparison; h += '<section id="lv-compare"><h3>📊 ' + escH(c.title || '비교표') + '</h3><table><tr>' + (c.columns || []).map(x => '<th>' + escH(x) + '</th>').join('') + '</tr>' + (c.rows || []).map(r => '<tr>' + r.map(x => '<td>' + escH(x) + '</td>').join('') + '</tr>').join('') + '</table>' + (c.note ? '<div class="src">' + escH(c.note) + '</div>' : '') + '</section>'; }
+  if (t.talkExample) h += '<section id="lv-talk"><h3>🎧 상담 예시 (20~30초)</h3><div class="talk">"' + escH(t.talkExample.script) + '"</div><div class="meta" style="margin-top:6px">➕ 이어서 물어볼 질문</div>' + L(t.talkExample.probes) + '</section>';
+  if (t.faqs && t.faqs.length) h += '<section id="lv-faq"><h3>❓ 자주 묻는 질문</h3>' + t.faqs.map(f => '<details><summary>' + escH(f.q) + '</summary><div style="font-size:15px;line-height:1.6;margin-top:6px">' + escH(f.a) + '</div></details>').join('') + '</section>';
+  if (t.cautions && t.cautions.length) h += '<section id="lv-caution"><h3>⚠️ 주의할 표현</h3><ul class="caution">' + t.cautions.map(x => '<li>' + escH(x) + '</li>').join('') + '</ul></section>';
+  h += '<section id="lv-quiz"><h3>✏️ 이해 확인 <span class="meta">(연습이라 포인트·별에는 영향이 없어요)</span></h3><div id="lqList"></div>' +
+    '<button class="read-btn" id="readBtn" type="button">' + (rec.read[t.id] ? '📖 읽음 완료 ✓' : '📖 이 주제 다 읽었어요') + '</button></section>';
+  h += '<section id="lv-source"><h3>📎 근거와 적용 조건</h3><div class="src">' + (t.sources || []).map(x => '· ' + escH(x.doc) + (x.page ? ' — PDF ' + escH(x.page) + '쪽' + (x.printed ? ' (인쇄 쪽번호 ' + escH(x.printed) + ')' : '') : '') + (x.note ? ' · ' + escH(x.note) : '')).join('<br>') +
+    '<br>· 확인 상태: ' + badge(t) + ' ' + escH(v.note || '') + '</div></section>';
+  $('learnView').innerHTML = h; $('learnView').scrollTop = 0;
+  $('readBtn').onclick = () => { learnRec().read[t.id] = true; saveLearn(); $('readBtn').textContent = '📖 읽음 완료 ✓'; renderToc(); Sound.pop(); };
+  renderLearnQuiz(t); renderToc();
+  if (part) goPart(part);
+}
+function goPart(key) {
+  const sec = $('lv-' + key); if (!sec) return;
+  const d = sec.querySelector('details'); if (d) d.open = true;
+  sec.scrollIntoView({ block: 'start' }); sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash');
+  const rec = learnRec(); rec.lastSection = key; saveLearn();
+}
+function renderLearnQuiz(t) {
+  const box = $('lqList'), rec = learnRec(); box.innerHTML = '';
+  const qs = (t.relatedQuizIds || []).map(id => learnQuizBank.find(q => q.id === id)).filter(Boolean);
+  if (!qs.length) { box.innerHTML = '<div class="learn-empty">연결된 문제가 아직 없어요.</div>'; return; }
+  const TYPE = { basic: '기본 이해', scenario: '상황 판단', error: '오류 발견' };
+  qs.forEach((q, n) => {
+    const d = document.createElement('div'); d.className = 'lq';
+    const recTxt = () => (q.id in rec.first ? '처음 푼 결과: ' + (rec.first[q.id] ? '⭕' : '❌') + ' · 최근: ' + (rec.last[q.id] ? '⭕' : '❌') : '아직 안 풀었어요');
+    d.innerHTML = '<div class="qt"><i>' + (TYPE[q.type] || '문제') + '</i>' + (n + 1) + '. ' + escH(q.question) + '</div>';
+    const fb = document.createElement('div'); fb.className = 'fb';
+    q.choices.forEach((c, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ch'; b.textContent = (i + 1) + '. ' + c;
+      b.onclick = () => {
+        const ok = i === q.answer; recordLearnAnswer(rec, q.id, ok); saveLearn();
+        d.querySelectorAll('button.ch').forEach((x, k) => { x.classList.remove('correct', 'wrong'); if (k === q.answer && ok) x.classList.add('correct'); });
+        b.classList.add(ok ? 'correct' : 'wrong'); ok ? Sound.fanfare() : Sound.buzzer();
+        const sec = t.sections.find(x => x.id === q.sectionId), link = sec ? 'sec-' + sec.id : 'summary';
+        const why = q.choiceExplanations ? q.choiceExplanations[i] : '';
+        fb.innerHTML = (ok ? '⭕ 정답이에요! ' + escH(q.explain) : '❌ 다시 생각해 봐요. 💡 힌트: ' + escH(q.hint)) + (why ? '<br>🔎 고른 보기: ' + escH(why) : '') +
+          '<br>📖 <a data-go="' + link + '">관련 내용 다시 보기: ' + escH(sec ? sec.title : '핵심 요약') + '</a> <span class="rec">· ' + recTxt() + '</span>';
+        fb.querySelector('a').onclick = () => goPart(link);
+        renderToc();
+      };
+      d.appendChild(b);
+    });
+    fb.innerHTML = '<span class="rec">' + recTxt() + '</span>'; d.appendChild(fb); box.appendChild(d);
+  });
+}
+
 /* ───────────── 조작 ───────────── */
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return; // 입력 칸에 글자 쓰는 중에는 게임 조작 안 함
@@ -1430,7 +1649,9 @@ addEventListener('keydown', e => {
   if ((state.mode === 'tip' || state.mode === 'book') && ['KeyE', 'Space', 'Enter', 'Escape'].includes(e.code)) return closeOverlay();
   if (state.mode === 'explore' && e.code === 'KeyB') return openBook('tips');
   if (state.mode === 'explore' && e.code === 'KeyN') return openBook('note');
-  if (state.mode === 'explore' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) { const n = findNearNpc(); if (n) talkTo(n); }
+  if (state.mode === 'explore' && e.code === 'KeyL') return openLearn();
+  if (state.mode === 'learn' && e.code === 'Escape') return closeLearn();
+  if (state.mode === 'explore' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) { const n = findNearNpc(); if (n) n.isLearn ? openLearn() : talkTo(n); }
   else if (state.mode === 'dialog') {
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') advance();
     const num = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[e.code];
@@ -1457,7 +1678,7 @@ function findNearNpc() {
     const d = Math.hypot(player.x - n.x, (player.y - n.y) * 1.4);
     if (d < SETTINGS.talkDistance && d < best) { best = d; found = n; }
   }); return found; };
-  return pick(npcs.concat(reviewNpc ? [reviewNpc] : [])) || pick(customers.filter(c => c.visible && c.scenario >= 0));
+  return pick(npcs.concat(reviewNpc ? [reviewNpc] : [], learnSpot ? [learnSpot] : [])) || pick(customers.filter(c => c.visible && c.scenario >= 0));
 }
 
 /* ───────────── 매 프레임 업데이트 ───────────── */
@@ -1492,7 +1713,7 @@ function updatePlayer(dt) {
   });
   nearNpc = state.mode === 'explore' ? findNearNpc() : null;
   const pr = $('prompt');
-  if (nearNpc) { pr.innerHTML = '<kbd>E</kbd> ' + nearNpc.cfg.name + (nearNpc.isCustomer ? ' 응대하기' : nearNpc.isReview ? '에게 오답 노트 복습하기' : '와(과) 대화하기'); pr.classList.remove('hidden'); }
+  if (nearNpc) { pr.innerHTML = '<kbd>E</kbd> ' + nearNpc.cfg.name + (nearNpc.isCustomer ? ' 응대하기' : nearNpc.isReview ? '에게 오답 노트 복습하기' : nearNpc.isLearn ? ' 들어가기' : '와(과) 대화하기'); pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
 function updateCamera(dt) {
@@ -1667,7 +1888,7 @@ function loadBackgroundThenStart() {
   img.src = MAP.background;
 }
 
-$('help').textContent = 'WASD·방향키 이동 · Shift 달리기 · 휠 확대/축소 · E·스페이스 대화 · B 도감 · N 오답 노트 · M 배경음 · F2 좌표 보기';
+$('help').textContent = 'WASD·방향키 이동 · Shift 달리기 · 휠 확대/축소 · E·스페이스 대화 · L 상품 학습 · B 도감 · N 오답 노트 · M 배경음 · F2 좌표 보기';
 $('startTitle').textContent = SETTINGS.title; $('startSub').textContent = SETTINGS.subtitle; document.title = SETTINGS.title;
 $('bgmBtn').onclick = () => Sound.toggleBgm();
 $('sfxBtn').onclick = () => Sound.toggleSfx();
@@ -1675,6 +1896,10 @@ $('finishBtn').onclick = () => { $('finishScreen').classList.add('hidden'); stat
 $('printBtn').onclick = () => window.print();
 $('certBtn').onclick = () => { if (state.mode === 'explore') showCertificate(false); };
 $('bookBtn').onclick = () => openBook('tips');
+$('learnBtn').onclick = () => openLearn();
+$('learnClose').onclick = () => closeLearn();
+$('learnContinue').onclick = () => { const r = learnRec(); if (r.lastTopic) showTopic(r.lastTopic, r.lastSection); };
+$('learnSearch').addEventListener('input', () => renderToc());
 $('noteBtn').onclick = () => openBook('note');
 $('tipClose').onclick = closeOverlay; $('bookClose').onclick = closeOverlay;
 $('cardNext').onclick = ev => { ev.stopPropagation(); if (state.mode === 'dialog' && dlg.cardOpen) advance(); };

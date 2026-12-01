@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
-import { encryptQuizzes } from '../tools/lock-quizzes.mjs';
+import { encryptQuizzes, prepareContent } from '../tools/lock-quizzes.mjs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const jsonText = fs.readFileSync(new URL('../quizzes.json', import.meta.url), 'utf8');
@@ -13,6 +13,7 @@ const data = JSON.parse(jsonText);
 const config = html.slice(html.indexOf('const SETTINGS ='), html.indexOf('const SIGN ='));
 const dialog = html.slice(html.indexOf('const dlg ='), html.indexOf('let toastTimer;'));
 const TEST_PW = 'test-password-123';
+const live = list => list.filter(x => !(x.verification && x.verification.status === 'hold')); // 보류 제외한 실제 출제 목록
 
 async function game(lock) {
   const timers = [];
@@ -35,6 +36,7 @@ async function game(lock) {
     globalThis.api = {
       get bank() { return quizBank; }, npcs: NPCS, state, dlg, talkTo, choose, unlockQuizzes, applyQuizData, zones: ZONES, zoneUnlocked,
       starsFor, titleFor, totalStars, get customers() { return customerBank; }, get tips() { return tipBank; },
+      get learn() { return learnBank; }, get learnQ() { return learnQuizBank; }, recordLearnAnswer, newLearnRecord, learnVersion,
       untilChoice() {
         for (let i = 0; i < 40 && !dlg.waitingChoice && state.mode === 'dialog'; i++) {
           if (dlg.typing) finishTyping(); else advance();
@@ -58,9 +60,9 @@ test('correct password unlocks all questions; wrong password is rejected', async
   assert.equal(await api.unlockQuizzes('wrong-password'), 'wrong');
   assert.equal(api.bank.product[0], api.npcs[0].quiz); // still fallback
   assert.equal(await api.unlockQuizzes(TEST_PW), 'ok');
-  assert.equal(api.bank.product.length, data['상품안내'].length);
-  assert.equal(api.bank.payment.length, data['결제·할부'].length);
-  assert.equal(api.bank.retention.length, data['거절·해지 방어'].length);
+  assert.equal(api.bank.product.length, live(data['상품안내']).length);
+  assert.equal(api.bank.payment.length, live(data['결제·할부']).length);
+  assert.equal(api.bank.retention.length, live(data['거절·해지 방어']).length);
 });
 
 test('missing lock file falls back to built-in practice questions', async () => {
@@ -74,7 +76,7 @@ test('bad category falls back independently', async () => {
     const { api } = await game();
     api.applyQuizData({ ...data, '상품안내': broken });
     assert.equal(api.bank.product[0], api.npcs[0].quiz);
-    assert.equal(api.bank.payment.length, data['결제·할부'].length);
+    assert.equal(api.bank.payment.length, live(data['결제·할부']).length);
   }
 });
 
@@ -109,7 +111,7 @@ test('quizzes.lock.js matches quizzes.json (only when QUIZ_PASSWORD is set)', { 
   vm.runInNewContext(src, { window });
   const { api } = await game(window.QUIZ_LOCK);
   assert.equal(await api.unlockQuizzes(process.env.QUIZ_PASSWORD), 'ok');
-  assert.equal(api.bank.product.length, data['상품안내'].length);
+  assert.equal(api.bank.product.length, live(data['상품안내']).length);
 });
 
 test('villages unlock in order as each senior is completed', async () => {
@@ -159,7 +161,7 @@ test('customers: rejection scenarios load, wrong answer retries, first win pays 
   const { api, timers } = await game(await encryptQuizzes(jsonText, TEST_PW));
   assert.equal(api.customers.length, 1); // practice fallback before unlock
   await api.unlockQuizzes(TEST_PW);
-  assert.equal(api.customers.length, data['고객 응대'].length);
+  assert.equal(api.customers.length, live(data['고객 응대']).length);
   const flush = () => { timers.filter(t => t.ms === 900).at(-1).fn(); api.untilChoice(); };
   const c = { isCustomer: true, cfg: { id: 'customer', name: '테스트 고객님', shirt: '#fff', voicePitch: 300 }, ch: { root: { position: {} } }, scenario: 0 };
   api.talkTo(c); api.untilChoice();
@@ -181,7 +183,7 @@ test('tips load from the locked file; practice tips before unlock', async () => 
   const { api } = await game(await encryptQuizzes(jsonText, TEST_PW));
   assert.equal(api.tips.length, 2);
   await api.unlockQuizzes(TEST_PW);
-  assert.equal(api.tips.length, data['꿀팁'].length);
+  assert.equal(api.tips.length, live(data['꿀팁']).length);
 });
 
 test('wrong answers go to the note; review teacher clears them and pays once', async () => {
@@ -212,6 +214,59 @@ test('wrong answers go to the note; review teacher clears them and pays once', a
   assert.equal(api.state.points, before + 3 * 20);
   api.talkTo(teacher); api.untilChoice();             // empty note: just lines, no quiz
   assert.equal(api.state.mode, 'explore');
+});
+
+// ── 📚 상품 학습관 · 근거 검사 ──
+test('real content passes lock validation; hold items are excluded and listed', () => {
+  const { data: out, errors, excluded } = prepareContent(data);
+  assert.deepEqual(errors, []);
+  const all = ['상품안내', '결제·할부', '거절·해지 방어', '고객 응대', '꿀팁'].flatMap(k => data[k]).concat(Object.values(data['요약카드']).flat());
+  const held = all.filter(x => x.verification && x.verification.status === 'hold').map(x => x.id);
+  assert.ok(held.length > 0);
+  assert.equal(excluded.length, held.length);
+  const outIds = JSON.stringify(out);
+  for (const id of held) assert.ok(!outIds.includes('"' + id + '"'), id + ' should not be in locked output');
+  for (const t of out['상품학습']) {
+    assert.ok(t.sources.length && t.sources.every(s => Number.isInteger(s.page) && s.page > 0), t.id + ' needs PDF pages');
+    for (const qid of t.relatedQuizIds) { const q = out['학습문제'].find(x => x.id === qid); assert.ok(q, qid); assert.equal(q.topicId, t.id); assert.ok(t.sections.some(s => s.id === q.sectionId), qid + ' section link'); }
+  }
+  for (const q of out['학습문제']) assert.equal(q.choiceExplanations.length, q.choices.length);
+});
+
+test('lock validation catches duplicate ids, broken links and bad answers', () => {
+  const bad = JSON.parse(jsonText);
+  bad['학습문제'][1].id = bad['학습문제'][0].id;                 // duplicate id
+  bad['학습문제'][2].sectionId = 'nope';                        // broken section link
+  bad['상품학습'][0].relatedQuizIds.push('LQ-missing');          // broken quiz link
+  bad['상품안내'][0].answer = 7;                                // out of range
+  const { errors } = prepareContent(bad);
+  assert.ok(errors.some(e => e.includes('id 중복')));
+  assert.ok(errors.some(e => e.includes('sectionId')));
+  assert.ok(errors.some(e => e.includes('LQ-missing')));
+  assert.ok(errors.some(e => e.includes('answer')));
+});
+
+test('game skips hold items and loads learning topics; one broken topic does not break others', async () => {
+  const { api } = await game(await encryptQuizzes(jsonText, TEST_PW));
+  assert.equal(api.learn[0].id, 'L-demo');                        // practice example before unlock
+  await api.unlockQuizzes(TEST_PW);
+  assert.ok(api.bank.payment.every(q => !(q.verification && q.verification.status === 'hold')));
+  assert.deepEqual(Array.from(api.learn, t => t.id), live(data['상품학습']).map(t => t.id));
+  assert.equal(api.learnQ.length, live(data['학습문제']).length);
+  const broken = JSON.parse(jsonText); broken['상품학습'][0].sections = [];
+  api.applyQuizData(broken);
+  assert.deepEqual(Array.from(api.learn, t => t.id), [data['상품학습'][1].id]);
+  assert.ok(api.learnQ.every(q => q.topicId === data['상품학습'][1].id));
+  assert.equal(api.bank.product.length, live(data['상품안내']).length); // quizzes unaffected
+});
+
+test('learning answers keep the first result separately and never touch points or stars', async () => {
+  const { api } = await game();
+  const rec = api.newLearnRecord();
+  api.recordLearnAnswer(rec, 'LQ-x', false); api.recordLearnAnswer(rec, 'LQ-x', true); api.recordLearnAnswer(rec, 'LQ-x', true);
+  assert.equal(rec.first['LQ-x'], false); assert.equal(rec.last['LQ-x'], true);
+  assert.equal(api.state.points, 0); assert.deepEqual(Object.keys(api.state.done), []);
+  const v1 = api.learnVersion(); api.applyQuizData(data); assert.notEqual(api.learnVersion(), v1); // content change → new record version
 });
 
 test('page scripts have no syntax errors', () => {

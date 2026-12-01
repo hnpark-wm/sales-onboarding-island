@@ -38,6 +38,19 @@
 3. 🎭 **고객 거절 방어 롤플레잉**: 선배가 고객 역할 (quizzes.json `고객 응대` 중 같은 category에서 ROLEPLAY.perSenior개)
 - 통과 시 틀린 횟수로 별 1~3개, 별 합계로 칭호, 전부 통과 시 수료증(인쇄·PDF)
 
+### 📚 상품 학습관 (교육 고도화 1차, 2026-12-01)
+- 진입: 상품 안내 캠퍼스의 '상품 학습관' 안내판(map_config.js `learningHall`) / HUD '📚 상품 학습' 버튼 / L 키. 구역 해금과 무관하게 언제든 열림, Esc로 닫기.
+- 데이터: quizzes.json `상품학습`(주제: summary·sections·audienceExamples·comparison·talkExample·faqs·cautions·relatedQuizIds·sources·verification)과 `학습문제`(id·topicId·sectionId·type·choiceExplanations·sourceRefs·verification). 잠금 파일 안에만 존재.
+- 학습관 문제는 연습용: 포인트·별·수료·문 해금에 영향 없음. 처음 푼 결과와 최근 결과를 브라우저(localStorage)에 따로 기록, 내용이 바뀌면 기록 버전이 바뀌어 새로 시작.
+- 잠금 전/교육 파일 없음: 가상의 연습용 예시 주제만 표시.
+
+### 교육 내용 근거·확인 상태 (모든 항목 공통)
+- 각 항목에 `id`, `sourceRefs`(문서명·**PDF 실제 페이지**·인쇄 쪽번호), `verification`(`review` 검토 중 / `approved` 승인 / `hold` 보류, checkedAt, note)
+- `hold`는 잠금 단계에서 자동 제외(목록·이유 출력), 게임도 한 번 더 걸러냄. 승인은 담당자 확인 후 사람이 `approved`로 바꿈.
+- 잠금 도구는 id 중복, 정답 범위, 빈 내용, 학습↔문제·절 링크 끊김을 검사하고 오류가 있으면 잠그지 않음.
+- 근거·충돌 점검표: `backups/교육근거_점검표_20261201.md` (내부용, 커밋 금지)
+- 원문 PDF는 2024년 자료. 가격·기간·혜택·철회/해지 조건은 확인되지 않은 내용을 만들지 않는다.
+
 ### 부가 게이미피케이션
 - 돌아다니는 고객(거절 응대 13유형 실전), 꿀팁 조개 수집·도감(B), 오답 노트(N)·부엉 선생님 복습
 
