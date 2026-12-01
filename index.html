@@ -85,6 +85,28 @@
   #pop .big{font-size:64px;animation:starIn .5s cubic-bezier(.3,1.7,.5,1) both}
   @keyframes starIn{from{transform:scale(0) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
 
+  /* 꿀팁 카드 · 도감 · 오답 노트 */
+  .overlay.soft{background:#2a4a5a55}
+  .tipcard{max-width:460px}
+  .tip-top{display:inline-block;background:#ffe0ea;color:#c2456a;border-radius:999px;padding:6px 16px;font-size:15px;margin-bottom:8px}
+  .tip-icon{font-size:64px;line-height:1.1;animation:starIn .5s cubic-bezier(.3,1.7,.5,1) both}
+  .tipcard h1{font-size:28px;margin:6px 0}
+  .tipcard p{font-size:17px;color:var(--ink)}
+  .tipcard .tip-count{font-size:14px;color:var(--ink-soft)}
+  .book{max-width:760px;max-height:calc(100vh - 32px);overflow:auto;padding:26px 28px}
+  .book h1{font-size:30px}
+  .book-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;text-align:left;margin:14px 0}
+  .bitem{background:#fff;border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.55;color:var(--ink);box-shadow:0 3px 0 #efe1bd}
+  .bitem b{display:block;font-size:15px;margin-bottom:3px}
+  .bitem .ic{font-size:22px;margin-right:4px}
+  .bitem.locked{background:#f3ead6;color:#b3a48c;box-shadow:none}
+  .bitem .area{font-size:12px;color:var(--ink-soft)}
+  .bitem.note{grid-column:1/-1}
+  .bitem.note .ans{color:var(--green-dark)}
+  .bitem.note .from{font-size:12px;color:var(--ink-soft)}
+  .book #bookClose{position:sticky;bottom:0}
+  .book-empty{grid-column:1/-1;text-align:center;font-size:16px;color:var(--ink-soft);padding:16px}
+
   /* 수료증 */
   .cert{max-width:580px;padding:22px;max-height:calc(100vh - 32px);overflow:auto}
   .cert-inner{border:5px double #c99a6b;border-radius:26px;padding:20px 22px 16px;background:#fffdf6}
@@ -127,6 +149,7 @@
   <ul id="questList"></ul>
   <div class="points">⭐ <b id="points">0</b> <span id="rewardName"></span></div>
   <div id="custLine" class="cust"></div>
+  <div id="tipLine" class="cust"></div>
   <div id="goal" class="goal"></div>
   <div id="area" class="area">📍 ⛲ 중앙 광장</div>
 </div>
@@ -134,6 +157,8 @@
 <div id="soundBar" class="hidden">
   <button id="bgmBtn" class="pill" type="button">🎵 배경음 켜짐</button>
   <button id="sfxBtn" class="pill" type="button">🔊 효과음 켜짐</button>
+  <button id="bookBtn" class="pill" type="button">📖 도감</button>
+  <button id="noteBtn" class="pill" type="button">📒 오답 노트</button>
   <button id="certBtn" class="pill hidden" type="button">📜 수료증</button>
 </div>
 
@@ -170,6 +195,26 @@
 </div>
 
 <div id="pop" class="hidden"></div>
+
+<div id="tipScreen" class="overlay soft hidden">
+  <div class="card tipcard">
+    <div class="tip-top">🐚 꿀팁 조개를 주웠어요!</div>
+    <div class="tip-icon" id="tipIcon"></div>
+    <h1 id="tipTitle"></h1>
+    <p id="tipText"></p>
+    <p id="tipCount" class="tip-count"></p>
+    <button id="tipClose" class="big-btn" type="button">알겠어요! ✨</button>
+  </div>
+</div>
+
+<div id="bookScreen" class="overlay soft hidden">
+  <div class="card book">
+    <h1 id="bookTitle"></h1>
+    <p id="bookSub"></p>
+    <div id="bookBody" class="book-body"></div>
+    <button id="bookClose" class="big-btn" type="button">닫기</button>
+  </div>
+</div>
 
 <div id="finishScreen" class="overlay hidden">
   <div class="card cert" id="cert">
@@ -411,6 +456,27 @@ const CUSTOMER_PRACTICE = [
 ];
 let customerBank = CUSTOMER_PRACTICE;
 
+// ── 꿀팁 조개 (수집 · 도감) ──
+// 섬 곳곳에 숨은 조개 🐚를 주우면 업무 꿀팁 카드가 열립니다. 모은 꿀팁은 📖 도감에서 다시 볼 수 있어요.
+// 꿀팁 내용은 quizzes.json의 '꿀팁'에서 수정합니다. (area: plaza 중앙 광장 / product·payment·retention 각 마을)
+const TIPS = {
+  reward: 20,          // 꿀팁 하나 주울 때 받는 포인트
+  pickDistance: 1.4,   // 이 거리 안으로 가면 자동으로 주워요
+};
+const TIPS_PRACTICE = [ // 교육 파일이 없을 때 쓰는 연습용 꿀팁
+  { area: 'plaza', icon: '👂', title: '고객 말 먼저 듣기', text: '상담의 시작은 설명이 아니라 고객의 이야기를 듣는 거예요.' },
+  { area: 'product', icon: '🎯', title: '목적에 맞춰 설명하기', text: '고객이 원하는 점과 관련된 기능부터 쉽게 설명해요.' },
+];
+let tipBank = TIPS_PRACTICE;
+
+// ── 오답 노트 (복습 선생님) ──
+// 선배·고객 문제를 틀리면 자동으로 오답 노트에 적힙니다. 중앙 광장의 복습 선생님에게 가면 다시 풀 수 있어요.
+const REVIEW = {
+  name: '부엉 선생님',  // 복습 선생님 이름
+  reward: 20,           // 오답 노트 문제 하나를 복습해서 맞히면 받는 포인트
+  angle: 240,           // 중앙 광장 안 위치(방향, 도)
+};
+
 // ── 수료증 문구 ──
 const CERT = {
   heading: '수 료 증',
@@ -448,6 +514,10 @@ function applyQuizData(data) {
   const cs = data['고객 응대'];
   if (Array.isArray(cs) && cs.length > 0 && cs.every(validQuiz)) customerBank = cs;
   else console.warn('연습용 고객 응대 사용');
+  const tp = data['꿀팁'], areas = ['plaza'].concat(NPCS.map(n => n.id));
+  const validTip = t => t && typeof t.title === 'string' && t.title.trim() && typeof t.text === 'string' && t.text.trim() && areas.includes(t.area);
+  if (Array.isArray(tp) && tp.length > 0 && tp.every(validTip)) tipBank = tp;
+  else console.warn('연습용 꿀팁 사용');
 }
 
 // ── 비밀번호 잠금 ──
@@ -769,6 +839,15 @@ function buildCharacter(o) {
   } else if (o.species === 'duck') {
     const beak = mesh(new THREE.SphereGeometry(0.26, 16, 10), toon(o.accent), 0, -0.14, 0.56); beak.scale.set(1.1, 0.38, 0.75); head.add(beak);
     const tuft = mesh(new THREE.ConeGeometry(0.1, 0.32, 8), skin, 0, 0.66, 0); tuft.rotation.z = 0.3; head.add(tuft);
+  } else if (o.species === 'owl') {
+    const face = mesh(new THREE.SphereGeometry(0.5, 18, 14), toon(o.accent), 0, 0.02, 0.24); face.scale.set(1.08, 0.86, 0.6); head.add(face);
+    [-1, 1].forEach(s => {
+      const ring = mesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' }), s * 0.2, 0.05, 0.5); ring.scale.z = 0.4; head.add(ring);
+      const tuft = mesh(new THREE.ConeGeometry(0.12, 0.34, 8), skin, s * 0.36, 0.6, 0); tuft.rotation.z = -s * 0.35; head.add(tuft);
+      const rim = mesh(new THREE.TorusGeometry(0.19, 0.03, 6, 18), black, s * 0.2, 0.05, 0.58); head.add(rim); // 안경
+    });
+    head.add(mesh(new THREE.BoxGeometry(0.2, 0.03, 0.03), black, 0, 0.07, 0.6));
+    const beak = mesh(new THREE.ConeGeometry(0.08, 0.2, 8), toon('#f2a33a'), 0, -0.13, 0.62); beak.rotation.x = Math.PI; head.add(beak);
   } else {
     // 사람: 머리카락
     const hair = mesh(new THREE.SphereGeometry(0.66, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), toon(o.hair || '#6b4a2f'), 0, 0.03, -0.04); hair.scale.set(1, 0.95, 0.98); head.add(hair);
@@ -1171,7 +1250,7 @@ function makeBubble() {
     const c = canvas.getContext('2d'); c.clearRect(0, 0, 128, 128);
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(64, 58, 50, 0, Math.PI * 2); c.fill();
     c.beginPath(); c.moveTo(44, 96); c.lineTo(36, 124); c.lineTo(70, 104); c.fill();
-    c.font = "56px 'Segoe UI Emoji', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(kind === 'happy' ? '❤️' : '💬', 64, 62);
+    c.font = "56px 'Segoe UI Emoji', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(kind === 'happy' ? '❤️' : kind === 'note' ? '📒' : '💬', 64, 62);
     tex.needsUpdate = true;
   };
   sp.userData.set(''); return sp;
@@ -1257,8 +1336,110 @@ function updateCustomers(t, dt) {
   });
 }
 
+/* ───────────── 복습 선생님 (오답 노트) ───────────── */
+let reviewNpc = null;
+function buildReview() {
+  const d = dirOf(REVIEW.angle), x = d.x * 7.2, z = d.z * 7.2;
+  const ch = buildCharacter({ skin: '#9a7b5a', accent: '#f2e3c6', shirt: '#c99a6b', species: 'owl', pants: '#6b5b4a' });
+  ch.root.position.set(x, 0, z); ch.root.rotation.y = Math.atan2(-x, -z);
+  const label = makeLabel(REVIEW.name, '📒 오답 노트 복습', '#c99a6b'); label.position.y = 2.95; ch.root.add(label);
+  const bubble = makeBubble(); bubble.position.set(0.9, 3.7, 0); ch.root.add(bubble);
+  scene.add(ch.root); colliders.push({ x, z, r: 0.9 });
+  // 뒤쪽 책장
+  const bx = d.x * 8.9, bz = d.z * 8.9, g = placed(bx, bz), wood = toon('#9a6a43');
+  g.add(mesh(new THREE.BoxGeometry(2.2, 1.9, 0.5), wood, 0, 0.95, 0));
+  const books = ['#e8604c', '#5aa9e6', '#ffd45c', '#7fc8a9', '#9b8cff', '#ff9fb0'];
+  [0.55, 1.3].forEach(y => { for (let k = 0; k < 7; k++) g.add(mesh(new THREE.BoxGeometry(0.2, 0.5, 0.36), toon(books[(k + (y > 1 ? 3 : 0)) % books.length]), -0.8 + k * 0.27, y, 0.1)); });
+  staticRoot.add(g); colliders.push({ x: bx, z: bz, r: 1.1 });
+  reviewNpc = { isReview: true, cfg: { id: 'review', name: REVIEW.name, shirt: '#c99a6b', voicePitch: 240 }, ch, bubble, baseYaw: ch.root.rotation.y, phase: 0 };
+}
+function updateReview(t, dt) {
+  if (!reviewNpc) return;
+  const n = Object.keys(state.note).length, want = n ? 'note' : '';
+  if (reviewNpc.bubble.userData.kind !== want) reviewNpc.bubble.userData.set(want);
+  const r = reviewNpc.ch.root, p = player.root.position, d = Math.hypot(p.x - r.position.x, p.z - r.position.z);
+  const yaw = d < 6 ? Math.atan2(p.x - r.position.x, p.z - r.position.z) : reviewNpc.baseYaw;
+  let diff = yaw - r.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.rotation.y += diff * Math.min(1, dt * 5);
+  const talking = dlg.npc === reviewNpc && dlg.typing;
+  reviewNpc.ch.body.position.y = talking ? Math.abs(Math.sin(t * 16)) * 0.05 : Math.sin(t * 2) * 0.02;
+  reviewNpc.bubble.position.y = 3.7 + Math.sin(t * 3) * 0.1;
+}
+
+/* ───────────── 꿀팁 조개 ───────────── */
+const shells = [];
+function tipArea(t) { return t.area === 'plaza' ? -1 : ZONES.findIndex(z => z.npc === t.area); }
+function buildShells() {
+  shells.forEach(sh => scene.remove(sh.m)); shells.length = 0;
+  const mats = ['#ffb3c7', '#ffd1a1', '#c9b8ff', '#a8e6cf'].map(c => toon(c));
+  tipBank.forEach((tip, i) => {
+    const zone = tipArea(tip); let spot = null;
+    for (let k = 0; k < 60 && !spot; k++) {
+      const c = customerSpot(zone);
+      if (zone < 0 && Math.hypot(c.x, c.z) < 3.4) continue;
+      if (inWater(c.x, c.z, 0.6, false) || colliders.some(o => Math.hypot(c.x - o.x, c.z - o.z) < o.r + 0.9) || shells.some(o => Math.hypot(c.x - o.x, c.z - o.z) < 3)) continue;
+      spot = c;
+    }
+    if (!spot) spot = customerSpot(zone);
+    const geo = new THREE.SphereGeometry(0.36, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const m = new THREE.Mesh(geo, mats[i % mats.length]); m.scale.set(1, 0.7, 1.2); m.position.set(spot.x, 0.25, spot.z); scene.add(m);
+    shells.push({ i, m, x: spot.x, z: spot.z, zone, phase: i * 1.3 });
+  });
+}
+function updateShells(t) {
+  const p = player.root.position;
+  shells.forEach(sh => {
+    const got = !!state.tips[sh.i], open = sh.zone < 0 || zoneUnlocked(sh.zone);
+    sh.m.visible = open && !got; if (!sh.m.visible) return;
+    sh.m.position.y = 0.3 + Math.sin(t * 2.4 + sh.phase) * 0.12; sh.m.rotation.y = t * 1.5 + sh.phase;
+    const pulse = 1 + Math.sin(t * 5 + sh.phase) * 0.08; sh.m.scale.set(pulse, 0.7 * pulse, 1.2 * pulse);
+    if (state.mode === 'explore' && Math.hypot(p.x - sh.x, p.z - sh.z) < TIPS.pickDistance) collectTip(sh.i);
+  });
+}
+function collectTip(i) {
+  if (state.tips[i]) return;
+  const tip = tipBank[i]; state.tips[i] = true; state.points += TIPS.reward; updateHud();
+  $('tipIcon').textContent = tip.icon || '💡'; $('tipTitle').textContent = tip.title; $('tipText').textContent = tip.text;
+  const got = Object.keys(state.tips).length;
+  $('tipCount').textContent = '🐚 꿀팁 ' + got + ' / ' + tipBank.length + ' · ⭐ +' + TIPS.reward + ' ' + SETTINGS.rewardName + (got >= tipBank.length ? ' · 🎉 도감 완성!' : '');
+  state.mode = 'tip'; $('tipScreen').classList.remove('hidden');
+  [0, 1, 2].forEach(k => setTimeout(() => Sound.blip(700 + k * 220), k * 110));
+}
+function areaName(zone) { return zone < 0 ? '⛲ 중앙 광장' : ZONES[zone].emoji + ' ' + ZONES[zone].name; }
+
+// 📖 도감 / 📒 오답 노트 화면
+function openBook(kind) {
+  if (state.mode !== 'explore') return;
+  const body = $('bookBody'); body.innerHTML = '';
+  const add = (cls, html) => { const d = document.createElement('div'); d.className = 'bitem ' + cls; d.innerHTML = html; body.appendChild(d); };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  if (kind === 'tips') {
+    const got = Object.keys(state.tips).length;
+    $('bookTitle').textContent = '📖 꿀팁 도감';
+    $('bookSub').textContent = '모은 꿀팁 ' + got + ' / ' + tipBank.length + (got >= tipBank.length ? ' · 🎉 도감 완성!' : ' · 섬 곳곳의 🐚 조개를 찾아보세요');
+    tipBank.forEach((tip, i) => {
+      if (state.tips[i]) add('', '<b><span class="ic">' + esc(tip.icon || '💡') + '</span>' + esc(tip.title) + '</b>' + esc(tip.text));
+      else add('locked', '<b><span class="ic">❓</span>아직 못 찾은 꿀팁</b><span class="area">' + esc(areaName(tipArea(tip))) + '에 숨어 있어요</span>');
+    });
+  } else {
+    const keys = Object.keys(state.note);
+    $('bookTitle').textContent = '📒 오답 노트';
+    $('bookSub').textContent = keys.length ? '틀렸던 문제 ' + keys.length + '개 · 중앙 광장의 ' + REVIEW.name + '에게 가면 다시 풀 수 있어요' : '';
+    if (!keys.length) body.innerHTML = '<div class="book-empty">아직 틀린 문제가 없어요! 👍<br>문제를 틀리면 여기에 자동으로 적혀요.</div>';
+    keys.forEach(k => {
+      const nq = state.note[k], q = nq.q;
+      add('note', '<span class="from">' + esc(nq.from) + '</span><b>❓ ' + esc(q.question) + '</b><span class="ans">✔ 정답: ' + esc(q.choices[q.answer]) + '</span><br>💡 ' + esc(q.explain));
+    });
+  }
+  state.mode = 'book'; $('bookScreen').classList.remove('hidden'); Sound.pop();
+}
+function closeOverlay() {
+  ['tipScreen', 'bookScreen'].forEach(id => $(id).classList.add('hidden'));
+  if (state.mode === 'tip' || state.mode === 'book') state.mode = 'explore';
+  Sound.pop();
+}
+
 /* ───────────── 게임 상태 ───────────── */
-const state = { mode: 'start', points: 0, done: {}, wrong: {}, stars: {}, solved: {}, finishedShown: false, name: '', title: '' };
+const state = { mode: 'start', points: 0, done: {}, wrong: {}, stars: {}, solved: {}, tips: {}, note: {}, finishedShown: false, name: '', title: '' };
 const keys = new Set();
 let player, npcs = [], nearNpc = null;
 const cam = { yaw: 0, pitch: 0.55, dist: 12, target: null };
@@ -1343,6 +1524,7 @@ function initWorld() {
   player.label = makeLabel('나', titleFor(0), PLAYER.shirt); player.label.position.y = 2.75; player.label.scale.set(2.5, 0.83, 1); player.root.add(player.label);
   cam.target.copy(player.root.position);
   buildCustomers();
+  buildReview();
 
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   bindCameraControls();
@@ -1371,6 +1553,9 @@ addEventListener('keydown', e => {
   keys.add(e.code); keyTime.set(e.code, performance.now());
   if (e.repeat || state.mode === 'start') return;
   if (e.code === 'KeyM') Sound.toggleBgm();
+  if ((state.mode === 'tip' || state.mode === 'book') && ['KeyE', 'Space', 'Enter', 'Escape'].includes(e.code)) return closeOverlay();
+  if (state.mode === 'explore' && e.code === 'KeyB') return openBook('tips');
+  if (state.mode === 'explore' && e.code === 'KeyN') return openBook('note');
   if (state.mode === 'explore' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') ) { const n = findNearNpc(); if (n) talkTo(n); }
   else if (state.mode === 'dialog') {
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') advance();
@@ -1400,6 +1585,20 @@ function talkTo(n) {
   state.mode = 'dialog'; $('prompt').classList.add('hidden');
   dlg.npc = n; dlg.i = -1;
   $('dlgName').textContent = n.cfg.name; $('dlgName').style.background = n.cfg.shirt;
+  if (n.isReview) { // 복습 선생님: 오답 노트 문제 다시 풀기
+    const keys = Object.keys(state.note || {});
+    dlg.reviewKeys = keys; dlg.quizzes = keys.map(k => state.note[k].q); dlg.quizIndex = 0; dlg.firstClear = false; dlg.sessionWrong = 0; dlg.menu = null;
+    dlg.steps = keys.length ? [
+      { type: 'line', text: '부엉! 오답 노트에 틀렸던 문제가 ' + keys.length + '개 있어요. 틀린 문제를 다시 풀면 확실히 내 것이 돼요.' },
+      { type: 'menu', text: '지금 복습해 볼까요? (맞힌 문제는 오답 노트에서 지워져요)', options: ['📒 복습 시작하기', '👋 다음에 할게요'],
+        pick: k => { if (k === 0) dlg.steps = dlg.steps.slice(0, dlg.i + 1).concat({ type: 'quiz', quizIndex: 0 }); } },
+    ] : [
+      { type: 'line', text: '부엉! 오답 노트가 텅 비었네요. 아주 훌륭해요!' },
+      { type: 'line', text: '선배나 고객님 문제를 틀리면 자동으로 오답 노트에 적혀요. 그때 저를 찾아오세요!' },
+    ];
+    $('dialog').classList.remove('hidden'); Sound.pop();
+    return nextStep();
+  }
   if (n.isCustomer) { // 고객: 거절 멘트 1개에 알맞은 응대 고르기
     dlg.quizzes = [customerBank[n.scenario]]; dlg.quizIndex = 0; dlg.firstClear = false; dlg.sessionWrong = 0; dlg.menu = null;
     dlg.steps = [{ type: 'line', text: '📞 (고객 상담 중) 고객님의 말에 가장 알맞은 응대를 골라 주세요!' }, { type: 'quiz' }];
@@ -1421,6 +1620,7 @@ function nextStep() {
   if (dlg.i >= dlg.steps.length) return closeDialog();
   const s = dlg.steps[dlg.i];
   if (s.type === 'line') typeText(s.text);
+  else if (s.type === 'menu') typeText(s.text, () => showMenu(s.options, k => { if (s.pick) s.pick(k); nextStep(); }));
   else if (s.type === 'retry') {
     const st = (state.stars || {})[dlg.npc.cfg.id] || 0;
     typeText(st >= 3 ? '별 3개 만점이에요! 복습 삼아 한 번 더 풀어 볼래요?' : '지금 별 ' + st + '개예요. 다시 도전해서 별을 더 모아 볼래요?',
@@ -1493,6 +1693,20 @@ function choose(i) {
   const q = dlg.quizzes[dlg.quizIndex], id = dlg.npc.cfg.id;
   dlg.waitingChoice = false; buttons.forEach(b => b.disabled = true);
   const rest = dlg.steps.slice(0, dlg.i + 1);
+  if (dlg.npc.isReview) { // 오답 노트 복습 결과
+    const key = dlg.reviewKeys[dlg.quizIndex], last = dlg.quizIndex + 1 >= dlg.quizzes.length;
+    if (i === q.answer) {
+      buttons[i].classList.add('correct'); Sound.fanfare();
+      if (state.note[key]) { delete state.note[key]; state.points += REVIEW.reward; showToast('📒 복습 완료! +' + REVIEW.reward + ' ' + SETTINGS.rewardName); }
+      burst(dlg.npc.ch.root.position); updateHud();
+      dlg.steps = rest.concat({ type: 'line', text: '⭕ 맞았어요! ' + q.explain },
+        last ? { type: 'line', text: '📒 복습 끝! 오답 노트에 남은 문제: ' + Object.keys(state.note).length + '개. 이제 확실히 내 것이 됐어요!' } : { type: 'quiz', quizIndex: dlg.quizIndex + 1 });
+    } else {
+      buttons[i].classList.add('wrong'); Sound.buzzer();
+      dlg.steps = rest.concat({ type: 'line', text: '❌ 아쉬워요! 힌트: ' + q.hint }, { type: 'quiz', quizIndex: dlg.quizIndex });
+    }
+    return setTimeout(nextStep, 900);
+  }
   if (dlg.npc.isCustomer) { // 고객 응대 결과
     const n = dlg.npc;
     if (i === q.answer) {
@@ -1504,6 +1718,7 @@ function choose(i) {
       onCustomerWin(n);
     } else {
       buttons[i].classList.add('wrong'); Sound.buzzer(); dlg.sessionWrong++;
+      (state.note = state.note || {})['c:' + n.scenario] = { q, from: '🤝 ' + n.cfg.name };
       dlg.steps = rest.concat({ type: 'line', text: '😟 음... 그 말씀은 좀 와닿지 않네요. (💡 힌트: ' + q.hint + ')' }, { type: 'quiz', quizIndex: 0 });
     }
     return setTimeout(nextStep, 900);
@@ -1526,6 +1741,7 @@ function choose(i) {
   } else {
     buttons[i].classList.add('wrong'); Sound.buzzer();
     state.wrong[id] = (state.wrong[id] || 0) + 1; dlg.sessionWrong++;
+    (state.note = state.note || {})[id + ':' + dlg.quizIndex] = { q, from: dlg.npc.cfg.name };
     dlg.steps = rest.concat({ type: 'line', text: '❌ 아쉬워요! 힌트: ' + q.hint }, { type: 'quiz', quizIndex: dlg.quizIndex });
   }
   setTimeout(nextStep, 900);
@@ -1552,6 +1768,8 @@ function updateHud() {
   $('titleLine').textContent = titleFor(totalStars()) + ' · ⭐ ' + totalStars() + '/' + NPCS.length * 3;
   $('points').textContent = state.points; $('rewardName').textContent = SETTINGS.rewardName;
   const solved = Object.keys(state.solved || {}).length;
+  $('tipLine').textContent = '🐚 꿀팁 ' + Object.keys(state.tips || {}).length + ' / ' + tipBank.length;
+  const nn = Object.keys(state.note || {}).length; $('noteBtn').textContent = '📒 오답 노트' + (nn ? ' (' + nn + ')' : '');
   $('custLine').textContent = '🤝 고객 설득 ' + solved + ' / ' + customerBank.length + (solved >= customerBank.length ? ' 완료!' : '');
   const next = NPCS.find(n => !state.done[n.id]), zn = next && zoneOf(next.id);
   $('goal').textContent = next ? '🎯 다음 목표: ' + (zn ? zn.name + '의 ' : '') + next.name : '🎉 모든 교육 완료!';
@@ -1608,7 +1826,8 @@ function showCertificate(fanfare) {
   $('certTable').innerHTML = NPCS.map(n => {
     const zn = zoneOf(n.id), st = state.stars[n.id] || 0;
     return '<tr><td>' + (zn ? zn.emoji + ' ' : '') + n.role + '</td><td>' + n.name + '</td><td class="s">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></td></tr>';
-  }).join('') + '<tr><td>🤝 고객 응대</td><td>실전 설득</td><td class="s c">' + Object.keys(state.solved).length + ' / ' + customerBank.length + '</td></tr>';
+  }).join('') + '<tr><td>🤝 고객 응대</td><td>실전 설득</td><td class="s c">' + Object.keys(state.solved).length + ' / ' + customerBank.length + '</td></tr>' +
+    '<tr><td>🐚 꿀팁 도감</td><td>수집</td><td class="s c">' + Object.keys(state.tips).length + ' / ' + tipBank.length + '</td></tr>';
   $('certStars').textContent = total + ' / ' + max;
   $('finishPoints').textContent = state.points + ' ' + SETTINGS.rewardName;
   const d = new Date(); $('certDate').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
@@ -1671,7 +1890,7 @@ function updatePlayer(dt) {
 // 지금 대화할 수 있는 가장 가까운 선배 (키를 누른 순간 위치로 계산)
 function findNearNpc() {
   let best = Infinity, found = null; const p = player.root.position;
-  npcs.concat(customers.filter(c => c.ch.root.visible && c.scenario >= 0)).forEach(n => { const d = Math.hypot(p.x - n.ch.root.position.x, p.z - n.ch.root.position.z); if (d < SETTINGS.talkDistance && d < best) { best = d; found = n; } });
+  npcs.concat(customers.filter(c => c.ch.root.visible && c.scenario >= 0), reviewNpc ? [reviewNpc] : []).forEach(n => { const d = Math.hypot(p.x - n.ch.root.position.x, p.z - n.ch.root.position.z); if (d < SETTINGS.talkDistance && d < best) { best = d; found = n; } });
   return found;
 }
 function updateNpcs(t, dt) {
@@ -1688,7 +1907,7 @@ function updateNpcs(t, dt) {
     n.marker.position.y = 3.95 + Math.sin(t * 3 + n.phase) * 0.12;
   });
   const pr = $('prompt');
-  if (state.mode === 'explore' && nearNpc) { pr.innerHTML = '<kbd>E</kbd> ' + nearNpc.cfg.name + (nearNpc.isCustomer ? ' 응대하기' : '와(과) 대화하기'); pr.classList.remove('hidden'); }
+  if (state.mode === 'explore' && nearNpc) { pr.innerHTML = '<kbd>E</kbd> ' + nearNpc.cfg.name + (nearNpc.isCustomer ? ' 응대하기' : nearNpc.isReview ? '에게 오답 노트 복습하기' : '와(과) 대화하기'); pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
 
@@ -1712,18 +1931,21 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   animated.forEach(f => f(t, dt));
-  updatePlayer(dt); updateNpcs(t, dt); updateCustomers(t, dt); updateCamera(dt); updateParticles(dt);
+  updatePlayer(dt); updateNpcs(t, dt); updateCustomers(t, dt); updateReview(t, dt); updateShells(t); updateCamera(dt); updateParticles(dt);
   renderer.render(scene, camera);
 }
 
 /* ───────────── 시작 ───────────── */
-$('help').textContent = 'WASD·방향키 이동 · Shift 달리기 · ' + (FIXED_CAM ? '' : '마우스 드래그 시점 · ') + '휠 확대/축소 · E·스페이스 대화 · M 배경음';
+$('help').textContent = 'WASD·방향키 이동 · Shift 달리기 · ' + (FIXED_CAM ? '' : '마우스 드래그 시점 · ') + '휠 확대/축소 · E·스페이스 대화 · B 도감 · N 오답 노트 · M 배경음';
 $('mouseHelp').innerHTML = FIXED_CAM ? '🖱️ <b>마우스 휠</b>로 확대·축소' : '🖱️ <b>마우스 드래그</b> 시점 돌리기, <b>휠</b> 확대·축소';
 $('startTitle').textContent = SETTINGS.title; $('startSub').textContent = SETTINGS.subtitle; document.title = SETTINGS.title;
 $('bgmBtn').onclick = () => Sound.toggleBgm();
 $('sfxBtn').onclick = () => Sound.toggleSfx();
 $('finishBtn').onclick = () => { $('finishScreen').classList.add('hidden'); state.mode = 'explore'; Sound.pop(); };
 $('printBtn').onclick = () => window.print();
+$('bookBtn').onclick = () => openBook('tips');
+$('noteBtn').onclick = () => openBook('note');
+$('tipClose').onclick = closeOverlay; $('bookClose').onclick = closeOverlay;
 $('certBtn').onclick = () => { if (state.mode === 'explore') showCertificate(false); };
 // 지난번에 입력한 이름 불러오기 (이 PC에만 저장)
 try { $('nameInput').value = localStorage.getItem('onboardingName') || ''; } catch (e) {}
@@ -1751,6 +1973,7 @@ if (typeof THREE === 'undefined') {
       try { localStorage.setItem('onboardingName', state.name); } catch (e) {}
       $('hudName').textContent = state.name ? state.name + '님의' : '온보딩';
       checkTitle(true); player.label.userData.setText(state.name || '나', state.title);
+      buildShells();
       customers.forEach(c => { c.scenario = nextScenario(); c.bubble.userData.set(c.scenario >= 0 ? 'talk' : ''); }); updateHud();
       if (Sound.bgmOn) Sound.startBgm();
       $('startScreen').classList.add('hidden');

@@ -34,7 +34,7 @@ async function game(lock) {
     ${dialog}
     globalThis.api = {
       get bank() { return quizBank; }, npcs: NPCS, state, dlg, talkTo, choose, unlockQuizzes, applyQuizData, zones: ZONES, zoneUnlocked,
-      starsFor, titleFor, totalStars, get customers() { return customerBank; },
+      starsFor, titleFor, totalStars, get customers() { return customerBank; }, get tips() { return tipBank; },
       untilChoice() {
         for (let i = 0; i < 40 && !dlg.waitingChoice && state.mode === 'dialog'; i++) {
           if (dlg.typing) finishTyping(); else advance();
@@ -175,6 +175,43 @@ test('customers: rejection scenarios load, wrong answer retries, first win pays 
   assert.deepEqual(Object.keys(api.state.done), []); // customers never complete a senior
   api.talkTo(c); api.untilChoice(); api.choose(q.answer); flush();
   assert.equal(api.state.points, 50);               // no double reward
+});
+
+test('tips load from the locked file; practice tips before unlock', async () => {
+  const { api } = await game(await encryptQuizzes(jsonText, TEST_PW));
+  assert.equal(api.tips.length, 2);
+  await api.unlockQuizzes(TEST_PW);
+  assert.equal(api.tips.length, data['꿀팁'].length);
+});
+
+test('wrong answers go to the note; review teacher clears them and pays once', async () => {
+  const { api, timers } = await game(await encryptQuizzes(jsonText, TEST_PW));
+  await api.unlockQuizzes(TEST_PW);
+  const flush = () => { timers.filter(t => t.ms === 900).at(-1).fn(); api.untilChoice(); };
+  const cfg = api.npcs[0], npc = { cfg, marker: { userData: { set() {} } }, ch: { root: { position: {} } } };
+  api.talkTo(npc); api.untilChoice();
+  const n = api.dlg.quizzes.length;
+  for (let k = 0; k < n; k++) {                       // miss question 0 and 2
+    const a = api.dlg.quizzes[k].answer;
+    if (k === 0 || k === 2) { api.choose((a + 1) % api.dlg.quizzes[k].choices.length); flush(); }
+    api.choose(a); flush();
+  }
+  const c = { isCustomer: true, cfg: { id: 'customer', name: '고객님', shirt: '#fff', voicePitch: 300 }, ch: { root: { position: {} } }, scenario: 3 };
+  api.talkTo(c); api.untilChoice();
+  const cq = api.dlg.quizzes[0]; api.choose((cq.answer + 1) % cq.choices.length); flush(); api.choose(cq.answer); flush();
+  assert.deepEqual(Object.keys(api.state.note).sort(), ['c:3', 'product:0', 'product:2']);
+  const before = api.state.points;
+  const teacher = { isReview: true, cfg: { id: 'review', name: '부엉 선생님', shirt: '#fff', voicePitch: 240 }, ch: { root: { position: {} } } };
+  api.talkTo(teacher); api.untilChoice();
+  assert.ok(api.dlg.menu); api.choose(0); api.untilChoice(); // start review
+  // first review question wrong once (stays), then all correct
+  let q = api.dlg.quizzes[0]; api.choose((q.answer + 1) % q.choices.length); flush();
+  for (let k = 0; k < 3; k++) { q = api.dlg.quizzes[k]; api.choose(q.answer); flush(); }
+  assert.equal(api.state.mode, 'explore');
+  assert.deepEqual(Object.keys(api.state.note), []);
+  assert.equal(api.state.points, before + 3 * 20);
+  api.talkTo(teacher); api.untilChoice();             // empty note: just lines, no quiz
+  assert.equal(api.state.mode, 'explore');
 });
 
 test('page scripts have no syntax errors', () => {
