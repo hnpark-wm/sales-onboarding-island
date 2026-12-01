@@ -27,6 +27,10 @@
   #questList .mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eadfc4;font-size:13px}
   #questList li.done .mark{background:var(--green);color:#fff}
   #questList li.done span:last-child{color:var(--ink-soft);text-decoration:line-through}
+  #questList li.locked span:last-child{color:#b3a48c}
+  #questList li.locked .mark{background:transparent}
+  #hud .goal{margin-top:6px;font-size:14px;color:var(--green-dark)}
+  #hud .area{margin-top:2px;font-size:13px;color:var(--ink-soft)}
   #hud .points{margin-top:8px;padding-top:8px;border-top:2px dashed #e6d7b4;font-size:16px}
 
   /* 오른쪽 위: 소리 버튼 */
@@ -80,6 +84,8 @@
   <h2>🏝️ 온보딩 진행</h2>
   <ul id="questList"></ul>
   <div class="points">⭐ <b id="points">0</b> <span id="rewardName"></span></div>
+  <div id="goal" class="goal"></div>
+  <div id="area" class="area">📍 ⛲ 중앙 광장</div>
 </div>
 
 <div id="soundBar" class="hidden">
@@ -152,9 +158,10 @@ const SETTINGS = {
   runMultiplier: 1.7,                               // Shift 달리기 배율
   talkDistance: 3.2,                                // 이 거리 안에 들어가야 대화 가능
   typeSpeed: 45,                                    // 대화 글자 출력 간격 (밀리초, 작을수록 빠름)
-  islandRadius: 30,                                 // 섬 크기
-  treeCount: 46,                                    // 나무 개수
-  flowerCount: 70,                                  // 꽃 개수
+  islandRadius: 40,                                 // 섬 크기
+  treeCount: 70,                                    // 나무 개수
+  flowerCount: 110,                                 // 꽃 개수
+  lockZones: true,          // true = 앞 선배를 통과해야 다음 마을 다리 문이 열림 / false = 처음부터 모두 열림
   cameraMode: 'free',       // 시점: 'free' = 마우스로 돌리는 3D 자유 시점(기본) / 'fixed' = 비스듬히 내려다보는 2.5D 고정 시점
   cameraAngle: 50,          // 고정 시점에서 내려다보는 각도(도). 숫자가 클수록 위에서 내려다봄 (30~70 추천)
   cameraDistance: 26,       // 고정 시점 카메라 거리. 숫자가 클수록 멀리서 넓게 보임
@@ -195,7 +202,7 @@ const PLAYER = {
 
 // ── 교육 NPC (선배) ──
 // species: 'bear'(곰) / 'rabbit'(토끼) / 'duck'(오리) / 'human'(사람) 중 선택
-// position: [가로, 0, 세로] — 섬 중앙이 [0,0,0]
+// position: [가로, 0, 세로] — 섬 중앙이 [0,0,0]. 아래 ZONES(마을) 안쪽에 있어야 합니다 (중앙에서 거리 18~28 추천)
 // voicePitch: 말소리 높이 (숫자가 클수록 높은 목소리)
 // 퀴즈 수정·추가는 같은 폴더의 quizzes.json에서 합니다.
 // 아래 quiz는 JSON을 읽지 못할 때 사용할 기존 문제이므로 남겨둡니다.
@@ -205,7 +212,7 @@ const NPCS = [
     id: 'product',
     name: '곰돌 선배', role: '상품 안내', species: 'bear',
     skin: '#c98d5a', accent: '#f4e1c8', shirt: '#ff9f6b', houseColor: '#ffb38a', roofColor: '#d9644f',
-    position: [-12, 0, -8], voicePitch: 210, model: '', modelScale: 1,
+    position: [0, 0, -24], voicePitch: 210, model: '', modelScale: 1,
     lines: [
       '어서 와요! 저는 상품 안내를 맡고 있는 곰돌 선배예요.',
       '상담의 시작은 상품 설명이 아니라, 고객의 이야기를 듣는 거예요.',
@@ -224,13 +231,13 @@ const NPCS = [
       hint: '고객이 왜 이 상품을 찾았는지부터 생각해 보세요.',
       explain: '고객의 목적과 상황을 먼저 파악해야 맞춤 상품을 제안할 수 있어요.',
     },
-    afterLines: ['니즈 파악, 잊지 않았죠? 다른 선배들도 만나보세요!'],
+    afterLines: ['상품 공부 끝! 이제 결제 광장으로 가는 다리 문이 열렸어요. 토토 매니저를 찾아가 보세요!'],
   },
   {
     id: 'payment',
     name: '토토 매니저', role: '결제·할부', species: 'rabbit',
     skin: '#f7f1ea', accent: '#ffc2cf', shirt: '#7fc8a9', houseColor: '#bfe6d2', roofColor: '#4c9a7a',
-    position: [13, 0, -6], voicePitch: 430, model: '', modelScale: 1,
+    position: [20.8, 0, 12], voicePitch: 430, model: '', modelScale: 1,
     lines: [
       '안녕하세요! 결제와 할부를 알려드릴 토토 매니저예요.',
       '할부 안내는 고객이 나중에 놀라지 않도록 정확하게 하는 게 핵심이에요.',
@@ -249,13 +256,13 @@ const NPCS = [
       hint: '고객이 결국 얼마를, 얼마 동안 내는지 떠올려 보세요.',
       explain: '총 금액·기간·수수료를 함께 안내해야 고객이 정확히 이해하고 결정할 수 있어요.',
     },
-    afterLines: ['정확한 안내가 신뢰를 만들어요. 화이팅!'],
+    afterLines: ['정확한 안내가 신뢰를 만들어요. 이제 상담 센터 문이 열렸어요. 덕희 팀장이 기다려요!'],
   },
   {
     id: 'retention',
     name: '덕희 팀장', role: '거절·해지 방어', species: 'duck',
     skin: '#fff3c4', accent: '#ffa94d', shirt: '#9b8cff', houseColor: '#d9d2ff', roofColor: '#6f5fd6',
-    position: [1, 0, 14], voicePitch: 320, model: '', modelScale: 1,
+    position: [-20.8, 0, 12], voicePitch: 320, model: '', modelScale: 1,
     lines: [
       '반가워요, 해지 상담을 맡고 있는 덕희 팀장이에요.',
       '해지를 원하는 고객도 우리 고객이에요. 먼저 마음을 들어주는 게 중요해요.',
@@ -277,6 +284,21 @@ const NPCS = [
     afterLines: ['공감이 먼저! 오늘 정말 잘했어요.'],
   },
 ];
+
+// ── 마을(구역) ──
+// 섬 가운데 '중앙 광장'을 강이 둘러싸고, 강 너머에 마을 3곳이 있습니다. 마을마다 다리 하나로 들어갑니다.
+// npc: 이 마을에 사는 선배 id / angle: 중앙에서 본 방향(도). 180 = 시작할 때 정면, 60 = 오른쪽 뒤, 300 = 왼쪽 뒤
+// theme: 마을 건물 모양 ('shop' 가게 / 'bank' 은행 / 'center' 상담 센터) / ground: 마을 광장 바닥 색
+// 순서대로 열립니다: 첫 마을은 처음부터 열려 있고, 앞 마을 선배를 통과하면 다음 마을 다리 문이 열립니다.
+const ZONES = [
+  { npc: 'product',   name: '상품 마을', emoji: '🏪', angle: 180, theme: 'shop',   ground: '#f0c98f' },
+  { npc: 'payment',   name: '결제 광장', emoji: '🏦', angle: 60,  theme: 'bank',   ground: '#a9dcbc' },
+  { npc: 'retention', name: '상담 센터', emoji: '🛡️', angle: 300, theme: 'center', ground: '#c4b9ee' },
+];
+// i번째 마을이 열려 있는지 (앞 마을 선배를 통과했는지)
+function zoneUnlocked(i) { return !SETTINGS.lockZones || i === 0 || !!state.done[ZONES[i - 1].npc]; }
+function npcUnlocked(id) { const i = ZONES.findIndex(z => z.npc === id); return i < 0 || zoneUnlocked(i); }
+function zoneOf(id) { return ZONES.find(z => z.npc === id); }
 
 // ── 카테고리별 외부 퀴즈 ──
 // quizzes.json의 각 카테고리 배열에 문제를 순서대로 추가한 뒤 「퀴즈잠금.bat」을 실행하세요.
@@ -329,7 +351,7 @@ async function unlockQuizzes(password) {
 }
 
 // ── 섬 가운데 안내판 문구 ──
-const SIGN = { title: '세일즈 온보딩 아일랜드', sub: '선배 3명을 만나 퀴즈를 풀어보세요!' };
+const SIGN = { title: '세일즈 온보딩 아일랜드', sub: '다리를 건너 선배를 차례로 만나요!' };
 
 /* =====================================================================
    ▲ 설정 영역 끝 ▲  — 아래부터는 프로그램 코드입니다.
@@ -652,7 +674,7 @@ function buildTree(x, z) {
   g.add(mesh(new THREE.CylinderGeometry(0.2, 0.3, h, 8), toon(COLORS.trunk), 0, h / 2, 0));
   const top = new THREE.Group(); top.position.y = h; g.add(top);
   const leaf = toon(COLORS.leaves[Math.floor(rand() * COLORS.leaves.length)]);
-  [[0, 0.5, 0, 1.25], [0.6, 0.2, 0.3, 0.85], [-0.55, 0.25, -0.2, 0.9], [0.05, 1.25, 0.05, 0.85]].forEach(([a, b, c, r]) => top.add(mesh(new THREE.SphereGeometry(r, 14, 12), leaf, a, b, c)));
+  [[0, 0.5, 0, 1.25], [0.6, 0.2, 0.3, 0.85], [-0.55, 0.25, -0.2, 0.9], [0.05, 1.25, 0.05, 0.85]].forEach(([a, b, c, r]) => top.add(mesh(new THREE.SphereGeometry(r, 11, 8), leaf, a, b, c)));
   if (rand() < 0.4) for (let i = 0; i < 3; i++) { const a = rand() * Math.PI * 2; top.add(mesh(new THREE.SphereGeometry(0.14, 8, 6), toon('#ff6b5c'), Math.cos(a) * 1.15, 0.3 + rand() * 0.5, Math.sin(a) * 1.15)); }
   groundBlob(x, z, 1.35); staticRoot.add(g); colliders.push({ x, z, r: 0.8 });
 }
@@ -708,6 +730,278 @@ function buildClouds() {
   }
 }
 
+/* ───────────── 마을·강·다리·문 ───────────── */
+// 중앙 광장을 둘러싼 강(RING_IN~RING_OUT)과, 마을 사이를 나누는 개울
+const RING_IN = 10.5, RING_OUT = 13.5, BRIDGE_HALF = 1.5, DIVIDER_HALF = 1.3, PLAZA_R = 9.6, NPC_SQUARE = 6;
+const DEG = Math.PI / 180;
+const dirOf = deg => ({ x: Math.sin(deg * DEG), z: Math.cos(deg * DEG) });
+// 마을과 마을 사이 방향 (개울 위치)
+const DIVIDER_ANGLES = (() => {
+  const a = ZONES.map(z => z.angle).sort((p, q) => p - q);
+  return a.map((v, i) => i + 1 < a.length ? (v + a[i + 1]) / 2 : ((v + a[0] + 360) / 2) % 360);
+})();
+function rayInfo(x, z, deg) { const d = dirOf(deg); return { along: x * d.x + z * d.z, perp: Math.abs(x * d.z - z * d.x) }; }
+// 물 위인지 검사. forPlayer = true면 '열린 다리'는 걸을 수 있는 곳으로 봅니다.
+function inWater(x, z, pad, forPlayer) {
+  const r = Math.hypot(x, z);
+  if (r > RING_IN - pad && r < RING_OUT + pad) {
+    if (!forPlayer) return true;
+    const i = ZONES.findIndex(zn => { const k = rayInfo(x, z, zn.angle); return k.along > 0 && k.perp < BRIDGE_HALF - pad; });
+    return i < 0 || !zoneUnlocked(i);
+  }
+  if (r >= RING_OUT + pad) for (const d of DIVIDER_ANGLES) { const k = rayInfo(x, z, d); if (k.along > 0 && k.perp < DIVIDER_HALF + pad) return true; }
+  return false;
+}
+function onBridge(x, z) { const r = Math.hypot(x, z); return r > RING_IN - 0.6 && r < RING_OUT + 0.6; }
+// 지금 서 있는 곳 이름
+function areaAt(x, z) {
+  const r = Math.hypot(x, z);
+  if (r < RING_IN) return '⛲ 중앙 광장';
+  if (r < RING_OUT) return null; // 다리 위
+  const a = ((Math.atan2(x, z) / DEG) + 360) % 360;
+  let best = ZONES[0], bd = 999;
+  ZONES.forEach(zn => { const d = Math.abs(((a - zn.angle + 540) % 360) - 180); if (d < bd) { bd = d; best = zn; } });
+  return best.emoji + ' ' + best.name;
+}
+
+// 글자판 (캔버스 그림) — 건물 간판, 문 이름판에 사용
+function makeBoard(text, w, h, bg, fg, size) {
+  const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = Math.round(512 * h / w);
+  const tex = new THREE.CanvasTexture(canvas);
+  const draw = () => {
+    const c = canvas.getContext('2d'); c.fillStyle = bg; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = (size || 64) + "px Jua, 'Malgun Gothic', sans-serif"; c.fillText(text, canvas.width / 2, canvas.height / 2 + 4); tex.needsUpdate = true;
+  };
+  draw(); labels.push(draw);
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+}
+// 위치·방향을 잡은 그룹 (face: 중앙 광장을 바라보도록)
+function placed(x, z, face) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = face === undefined ? Math.atan2(-x, -z) : face; return g; }
+
+function buildRivers() {
+  const water = toon('#62c6e4'), foam = toon('#c9eef8');
+  const ring = mesh(new THREE.RingGeometry(RING_IN, RING_OUT, 72, 1), water, 0, 0.035, 0); ring.rotation.x = -Math.PI / 2; staticRoot.add(ring);
+  [[RING_IN - 0.2, RING_IN], [RING_OUT, RING_OUT + 0.2]].forEach(([a, b]) => { const e = mesh(new THREE.RingGeometry(a, b, 72, 1), foam, 0, 0.045, 0); e.rotation.x = -Math.PI / 2; staticRoot.add(e); });
+  const L = SETTINGS.islandRadius - RING_OUT + 0.6, mid = RING_OUT - 0.3 + L / 2;
+  DIVIDER_ANGLES.forEach(deg => {
+    const d = dirOf(deg);
+    const s = mesh(new THREE.BoxGeometry(DIVIDER_HALF * 2, 0.04, L), water, d.x * mid, 0.02, d.z * mid); s.rotation.y = deg * DEG; staticRoot.add(s);
+    [-1, 1].forEach(side => {
+      const o = side * (DIVIDER_HALF + 0.1), e = mesh(new THREE.BoxGeometry(0.2, 0.05, L), foam, d.x * mid + d.z * o, 0.03, d.z * mid - d.x * o);
+      e.rotation.y = deg * DEG; staticRoot.add(e);
+    });
+  });
+  // 물결 반짝임 (움직이는 작은 하얀 줄)
+  // (여러 개를 한 번에 그리는 InstancedMesh라 가벼움)
+  const N = 18, glints = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.7, 0.08), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 }), N);
+  scene.add(glints);
+  const gl = [...Array(N)].map(() => ({ r: RING_IN + 0.6 + rand() * (RING_OUT - RING_IN - 1.2), a0: rand() * Math.PI * 2, sp: 0.05 + rand() * 0.05 }));
+  const o = new THREE.Object3D();
+  animated.push(t => {
+    gl.forEach((q, i) => { const a = q.a0 + t * q.sp; o.position.set(Math.sin(a) * q.r, 0.06, Math.cos(a) * q.r); o.rotation.set(-Math.PI / 2, 0, -a); o.updateMatrix(); glints.setMatrixAt(i, o.matrix); });
+    glints.instanceMatrix.needsUpdate = true;
+  });
+}
+
+function buildBridge(deg) {
+  const d = dirOf(deg), mid = (RING_IN + RING_OUT) / 2, len = RING_OUT - RING_IN + 1.4;
+  const g = placed(d.x * mid, d.z * mid, deg * DEG);
+  const wood = toon('#c99a6b'), dark = toon('#9a6a43');
+  g.add(mesh(new THREE.BoxGeometry(BRIDGE_HALF * 2 + 0.3, 0.18, len), wood, 0, 0.1, 0));
+  for (let i = 0; i < 8; i++) g.add(mesh(new THREE.BoxGeometry(BRIDGE_HALF * 2 + 0.3, 0.04, 0.08), dark, 0, 0.2, -len / 2 + 0.3 + i * (len - 0.6) / 7));
+  [-1, 1].forEach(s => {
+    const x = s * (BRIDGE_HALF + 0.1);
+    g.add(mesh(new THREE.BoxGeometry(0.14, 0.14, len), dark, x, 0.9, 0));
+    [-len / 2 + 0.2, 0, len / 2 - 0.2].forEach(z => g.add(mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.85, 6), dark, x, 0.5, z)));
+  });
+  staticRoot.add(g);
+}
+
+// 다리 입구의 문 (잠김 → 열림 애니메이션)
+const gates = [];
+function makeLockSprite() {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d'); c.fillStyle = '#fff8e7'; c.beginPath(); c.arc(64, 64, 58, 0, Math.PI * 2); c.fill();
+  c.lineWidth = 8; c.strokeStyle = '#c99a6b'; c.stroke(); c.font = "64px 'Segoe UI Emoji', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🔒', 64, 70);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true })); sp.scale.set(1.1, 1.1, 1); return sp;
+}
+function buildGate(i) {
+  const zn = ZONES[i], d = dirOf(zn.angle), r = RING_IN + 0.5, w = BRIDGE_HALF + 0.35;
+  const g = placed(d.x * r, d.z * r, zn.angle * DEG);
+  const post = toon('#8a5a3b'), knob = toon(NPCS.find(n => n.id === zn.npc).shirt);
+  [-1, 1].forEach(s => { g.add(mesh(new THREE.BoxGeometry(0.34, 3, 0.34), post, s * w, 1.5, 0)); g.add(mesh(new THREE.SphereGeometry(0.26, 12, 10), knob, s * w, 3.15, 0)); });
+  g.add(mesh(new THREE.BoxGeometry(w * 2 + 0.5, 0.85, 0.22), toon('#c99a6b'), 0, 2.7, 0));
+  const board = makeBoard(zn.emoji + ' ' + zn.name, w * 2 + 0.2, 0.7, '#f6e7c8', '#5b4636', 66);
+  board.position.set(0, 2.7, -0.12); board.rotation.y = Math.PI; g.add(board);
+  staticRoot.add(g);
+  // 움직이는 문짝은 합치지 않고 따로 둡니다
+  const dg = placed(d.x * r, d.z * r, zn.angle * DEG); scene.add(dg);
+  const doorMat = toon('#b07d52'), doors = [];
+  [-1, 1].forEach(s => {
+    const pivot = new THREE.Group(); pivot.position.x = s * (w - 0.17); dg.add(pivot);
+    const half = w - 0.2;
+    pivot.add(mesh(new THREE.BoxGeometry(half, 1.5, 0.12), doorMat, -s * half / 2, 0.9, 0));
+    pivot.userData.side = s; doors.push(pivot);
+  });
+  const lock = makeLockSprite(); lock.position.set(0, 1.9, -0.3); dg.add(lock);
+  gates[i] = { doors, lock, open: false, amount: 0 };
+  if (zoneUnlocked(i)) setGateOpen(i, true, true);
+}
+function setGateOpen(i, open, instant) {
+  const gt = gates[i]; if (!gt) return;
+  gt.open = open; gt.lock.visible = !open; if (instant) gt.amount = open ? 1 : 0;
+}
+function animateGates(t, dt) {
+  gates.forEach(gt => {
+    gt.amount += ((gt.open ? 1 : 0) - gt.amount) * Math.min(1, dt * 2.5);
+    gt.doors.forEach(p => { p.rotation.y = p.userData.side * 1.75 * gt.amount; });
+    if (!gt.open) gt.lock.position.y = 1.9 + Math.sin(t * 3) * 0.08;
+  });
+}
+
+function buildPlaza() {
+  staticRoot.add(mesh(new THREE.CylinderGeometry(PLAZA_R, PLAZA_R, 0.04, 56), toon('#eadfc6'), 0, 0.02, 0));
+  staticRoot.add(mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.05, 40), toon('#dccfb2'), 0, 0.03, 0));
+  // 분수
+  const stone = toon('#cfc6b8'), pool = toon('#8ad8ef');
+  staticRoot.add(mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.6, 28), stone, 0, 0.3, 0));
+  staticRoot.add(mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.06, 28), pool, 0, 0.6, 0));
+  staticRoot.add(mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.5, 12), stone, 0, 1.3, 0));
+  staticRoot.add(mesh(new THREE.CylinderGeometry(1.0, 0.5, 0.35, 18), stone, 0, 2.1, 0));
+  staticRoot.add(mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.05, 18), pool, 0, 2.27, 0));
+  colliders.push({ x: 0, z: 0, r: 2.5 });
+  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshBasicMaterial({ color: '#d8f4fc' }), 12), o = new THREE.Object3D();
+  scene.add(drops);
+  animated.push(t => {
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, p = (t * 0.7 + i / 12) % 1, rr = 0.3 + p * 1.5; o.position.set(Math.sin(a) * rr, 2.35 + 1.1 * p - 1.8 * p * p, Math.cos(a) * rr); o.updateMatrix(); drops.setMatrixAt(i, o.matrix); }
+    drops.instanceMatrix.needsUpdate = true;
+  });
+  // 가로등
+  [45, 135, 225, 315].forEach(deg => {
+    const d = dirOf(deg), x = d.x * 8.3, z = d.z * 8.3;
+    staticRoot.add(mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.6, 8), toon('#5b4636'), x, 1.3, z));
+    staticRoot.add(mesh(new THREE.SphereGeometry(0.3, 12, 10), toon('#fff3b0'), x, 2.75, z));
+    colliders.push({ x, z, r: 0.35 });
+  });
+  // 벤치
+  [90, 270].forEach(deg => {
+    const d = dirOf(deg), g = placed(d.x * 6.6, d.z * 6.6), wood = toon('#c99a6b'), leg = toon('#7a5a43');
+    g.add(mesh(new THREE.BoxGeometry(1.9, 0.12, 0.55), wood, 0, 0.5, 0));
+    g.add(mesh(new THREE.BoxGeometry(1.9, 0.45, 0.1), wood, 0, 0.85, -0.25));
+    [-0.8, 0.8].forEach(x => g.add(mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), leg, x, 0.25, 0)));
+    staticRoot.add(g); colliders.push({ x: d.x * 6.6, z: d.z * 6.6, r: 0.8 });
+  });
+}
+
+// ── 마을 건물 (theme별) ──
+function buildShop(x, z, cfg) {
+  const g = placed(x, z);
+  g.add(mesh(new THREE.BoxGeometry(4.4, 2.6, 3.4), toon(cfg.houseColor), 0, 1.3, 0));
+  g.add(mesh(new THREE.BoxGeometry(4.8, 0.35, 3.8), toon(cfg.roofColor), 0, 2.78, 0));
+  for (let i = 0; i < 6; i++) { const a = mesh(new THREE.BoxGeometry(0.74, 0.08, 1.3), toon(i % 2 ? '#ffffff' : cfg.roofColor), -1.85 + i * 0.74, 2.3, 2.2); a.rotation.x = 0.35; g.add(a); }
+  g.add(mesh(new THREE.BoxGeometry(1, 1.6, 0.12), toon('#8a5a3b'), 0, 0.8, 1.72));
+  [-1.4, 1.4].forEach(wx => g.add(mesh(new THREE.BoxGeometry(1, 0.8, 0.1), toon('#cfefff'), wx, 1.25, 1.72)));
+  const sign = makeBoard('🏪 상품 가게', 3.2, 0.8, '#fff8e7', '#d9644f', 70); sign.position.set(0, 3.45, 1.0); g.add(sign);
+  g.add(mesh(new THREE.BoxGeometry(3.4, 0.95, 0.12), toon(cfg.roofColor), 0, 3.45, 0.93));
+  staticRoot.add(g); groundBlob(x, z, 3.1); colliders.push({ x, z, r: 2.7 });
+}
+function buildTabletStatue(x, z) {
+  const g = placed(x, z);
+  g.add(mesh(new THREE.CylinderGeometry(0.7, 0.85, 0.5, 16), toon('#cfc6b8'), 0, 0.25, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 8), toon('#8a8f9c'), 0, 0.9, 0));
+  const frame = mesh(new THREE.BoxGeometry(1.7, 2.3, 0.18), toon('#3a3f4b'), 0, 2.4, 0); frame.rotation.x = -0.12; g.add(frame);
+  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 352; const tex = new THREE.CanvasTexture(canvas);
+  const draw = () => {
+    const c = canvas.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 352); gr.addColorStop(0, '#bfe8ff'); gr.addColorStop(1, '#e8f7ff');
+    c.fillStyle = gr; c.fillRect(0, 0, 256, 352); c.textAlign = 'center'; c.fillStyle = '#3f8f3d';
+    c.font = "86px Jua, 'Malgun Gothic', sans-serif"; c.fillText('ABC', 128, 140);
+    c.fillStyle = '#5b4636'; c.font = "44px Jua, 'Malgun Gothic', sans-serif"; c.fillText('Hello!', 128, 220); c.fillText('😊', 128, 295); tex.needsUpdate = true;
+  };
+  draw(); labels.push(draw);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.0), new THREE.MeshBasicMaterial({ map: tex }));
+  screen.position.set(0, 2.4, 0.1); screen.rotation.x = -0.12; g.add(screen);
+  staticRoot.add(g); groundBlob(x, z, 1.0); colliders.push({ x, z, r: 0.9 });
+}
+function buildCrates(x, z) {
+  const wood = toon('#c99a6b'), band = toon('#9a6a43');
+  [[0, 0, 0], [0.9, 0, 0.2], [0.45, 0.8, 0.1]].forEach(([dx, dy, dz]) => {
+    staticRoot.add(mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), wood, x + dx, 0.4 + dy, z + dz));
+    staticRoot.add(mesh(new THREE.BoxGeometry(0.84, 0.1, 0.84), band, x + dx, 0.55 + dy, z + dz));
+  });
+  staticRoot.add(mesh(new THREE.SphereGeometry(0.2, 10, 8), toon('#ff6b5c'), x + 0.45, 1.4, z + 0.1));
+  colliders.push({ x: x + 0.45, z: z + 0.1, r: 1.0 });
+}
+function buildBank(x, z, cfg) {
+  const g = placed(x, z), white = toon('#ffffff');
+  g.add(mesh(new THREE.BoxGeometry(5, 0.3, 4.3), toon('#e8e2d3'), 0, 0.15, 0.2));
+  g.add(mesh(new THREE.BoxGeometry(4.4, 2.7, 3.4), toon('#f6efe0'), 0, 1.65, 0));
+  const roof = mesh(new THREE.ConeGeometry(3.5, 1.5, 4), toon(cfg.roofColor), 0, 3.75, 0); roof.rotation.y = Math.PI / 4; g.add(roof);
+  [-1.6, -0.55, 0.55, 1.6].forEach(cx => g.add(mesh(new THREE.CylinderGeometry(0.2, 0.22, 2.6, 12), white, cx, 1.6, 2.05)));
+  g.add(mesh(new THREE.BoxGeometry(4.6, 0.3, 1.0), white, 0, 3.05, 1.95));
+  g.add(mesh(new THREE.BoxGeometry(1, 1.7, 0.12), toon('#4c9a7a'), 0, 1.15, 1.72));
+  const sign = makeBoard('🏦 결제 은행', 3.0, 0.62, '#4c9a7a', '#ffffff', 64); sign.position.set(0, 3.05, 2.47); g.add(sign);
+  staticRoot.add(g); groundBlob(x, z, 3.2); colliders.push({ x, z, r: 2.8 });
+}
+function buildCoins(x, z) {
+  const gold = toon('#ffc93c'), edge = toon('#e0a420');
+  [[0, 0, 5], [0.75, 0.3, 3], [-0.6, 0.45, 4]].forEach(([dx, dz, n]) => {
+    for (let k = 0; k < n; k++) staticRoot.add(mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.13, 16), k % 2 ? edge : gold, x + dx + (rand() - .5) * 0.06, 0.07 + k * 0.14, z + dz));
+  });
+  colliders.push({ x, z, r: 1.0 });
+}
+function buildCardStatue(x, z) {
+  const g = placed(x, z);
+  g.add(mesh(new THREE.BoxGeometry(1.2, 0.5, 0.8), toon('#cfc6b8'), 0, 0.25, 0));
+  const card = new THREE.Group(); card.position.y = 1.5; card.rotation.z = 0.12; g.add(card);
+  card.add(mesh(new THREE.BoxGeometry(2.4, 1.5, 0.14), toon('#5a7bd8'), 0, 0, 0));
+  card.add(mesh(new THREE.BoxGeometry(0.42, 0.32, 0.04), toon('#ffc93c'), -0.75, 0.2, 0.08));
+  card.add(mesh(new THREE.BoxGeometry(2.0, 0.12, 0.04), toon('#cfe0ff'), 0, -0.4, 0.08));
+  staticRoot.add(g); groundBlob(x, z, 1.1); colliders.push({ x, z, r: 0.9 });
+}
+function buildCenter(x, z, cfg) {
+  const g = placed(x, z);
+  g.add(mesh(new THREE.BoxGeometry(4.6, 3.8, 3.6), toon('#e3edf7'), 0, 1.9, 0));
+  g.add(mesh(new THREE.BoxGeometry(5, 0.3, 4), toon(cfg.roofColor), 0, 3.95, 0));
+  const glass = toon('#bfe3ff');
+  [-1.5, 1.5].forEach(wx => [1.3, 2.8].forEach(wy => g.add(mesh(new THREE.BoxGeometry(1.0, 0.8, 0.1), glass, wx, wy, 1.82))));
+  g.add(mesh(new THREE.BoxGeometry(0.9, 0.8, 0.1), glass, 0, 2.8, 1.82));
+  g.add(mesh(new THREE.BoxGeometry(1.1, 1.8, 0.12), toon('#6f5fd6'), 0, 0.9, 1.82));
+  g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6), toon('#8a8f9c'), 1.6, 4.7, -0.8));
+  g.add(mesh(new THREE.SphereGeometry(0.12, 8, 6), toon('#ff6b5c'), 1.6, 5.35, -0.8));
+  const sign = makeBoard('🛡️ 상담 센터', 3.4, 0.8, '#6f5fd6', '#ffffff', 68); sign.position.set(0, 4.5, 1.3); g.add(sign);
+  g.add(mesh(new THREE.BoxGeometry(3.6, 0.95, 0.12), toon('#5a4bb8'), 0, 4.5, 1.23));
+  staticRoot.add(g); groundBlob(x, z, 3.2); colliders.push({ x, z, r: 2.9 });
+}
+function buildHeadsetStatue(x, z, color) {
+  const g = placed(x, z), dark = toon('#4a4458');
+  g.add(mesh(new THREE.CylinderGeometry(0.75, 0.9, 0.5, 16), toon('#cfc6b8'), 0, 0.25, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.8, 0.13, 8, 22, Math.PI), dark, 0, 1.7, 0));
+  [-1, 1].forEach(s => { const cup = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.32, 16), toon(color), s * 0.82, 1.62, 0); cup.rotation.z = Math.PI / 2; g.add(cup); });
+  const mic = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6), dark, -0.55, 1.2, 0.35); mic.rotation.set(0.6, 0, -0.9); g.add(mic);
+  g.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), dark, -0.2, 0.95, 0.62));
+  staticRoot.add(g); groundBlob(x, z, 1.0); colliders.push({ x, z, r: 1.0 });
+}
+function buildPhoneBooth(x, z) {
+  const g = placed(x, z), red = toon('#e8604c');
+  g.add(mesh(new THREE.BoxGeometry(1.1, 2.3, 1.1), red, 0, 1.15, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.25, 0.2, 1.25), toon('#c94a38'), 0, 2.4, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.7, 1.1, 0.06), toon('#cfefff'), 0, 1.35, 0.56));
+  staticRoot.add(g); groundBlob(x, z, 0.95); colliders.push({ x, z, r: 0.8 });
+}
+
+// 마을 하나 꾸미기: 마을 광장 바닥 + 건물 + 소품 + 길
+function buildZone(zn) {
+  const cfg = NPCS.find(n => n.id === zn.npc), [nx, , nz] = cfg.position;
+  const a = Math.atan2(nx, nz) / DEG, r = Math.hypot(nx, nz), at = (da, rr) => { const d = dirOf(a + da); return [d.x * rr, d.z * rr]; };
+  staticRoot.add(mesh(new THREE.CylinderGeometry(NPC_SQUARE, NPC_SQUARE, 0.04, 40), toon(zn.ground), nx, 0.02, nz));
+  const [bx, bz] = at(0, r + 5.2);
+  if (zn.theme === 'bank') { buildBank(bx, bz, cfg); buildCardStatue(...at(-13, r + 0.5)); buildCoins(...at(12, r + 1)); }
+  else if (zn.theme === 'center') { buildCenter(bx, bz, cfg); buildHeadsetStatue(...at(13, r + 0.5), cfg.shirt); buildPhoneBooth(...at(-12, r + 1.5)); }
+  else { buildShop(bx, bz, cfg); buildTabletStatue(...at(-13, r + 0.5)); buildCrates(...at(12, r + 1.5)); }
+  const d = dirOf(zn.angle); buildPath([d.x * (RING_OUT + 0.4), 0, d.z * (RING_OUT + 0.4)], [nx * (1 - NPC_SQUARE / r), 0, nz * (1 - NPC_SQUARE / r)]);
+}
+
 /* ───────────── 게임 상태 ───────────── */
 const state = { mode: 'start', points: 0, done: {}, wrong: {}, finishedShown: false };
 const keys = new Set();
@@ -743,14 +1037,18 @@ function initWorld() {
   staticRoot = new THREE.Group(); scene.add(staticRoot);
   buildIsland();
   buildClouds();
-  buildSign(0, -2.5);
+  buildPlaza();
+  buildSign(-4.6, 3.4);
+  buildRivers();
+  ZONES.forEach((zn, i) => { buildBridge(zn.angle); buildGate(i); buildZone(zn); });
 
-  // NPC와 집
+  // NPC (마을이 없는 NPC는 예전처럼 집을 지어 줍니다)
   NPCS.forEach(cfg => {
     const [x, , z] = cfg.position;
-    const ang = Math.atan2(x, z), hx = x + Math.sin(ang) * 4.2, hz = z + Math.cos(ang) * 4.2;
-    buildHouse(hx, hz, Math.atan2(-hx, -hz), cfg.houseColor, cfg.roofColor);
-    buildPath([0, 0, 0], cfg.position);
+    if (!zoneOf(cfg.id)) {
+      const ang = Math.atan2(x, z), hx = x + Math.sin(ang) * 4.2, hz = z + Math.cos(ang) * 4.2;
+      buildHouse(hx, hz, Math.atan2(-hx, -hz), cfg.houseColor, cfg.roofColor);
+    }
     const ch = buildCharacter({ skin: cfg.skin, shirt: cfg.shirt, accent: cfg.accent, species: cfg.species, pants: '#6b5b4a' });
     ch.root.position.set(x, 0, z); ch.root.rotation.y = Math.atan2(-x, -z);
     const label = makeLabel(cfg.name, cfg.role, cfg.shirt); label.position.y = 2.95; ch.root.add(label);
@@ -763,23 +1061,27 @@ function initWorld() {
   // 나무·꽃·바위 (길, 집, NPC를 피해서 배치)
   const R = SETTINGS.islandRadius;
   const blocked = (x, z, pad) => {
-    if (Math.hypot(x, z) < 6) return true;
+    if (Math.hypot(x, z) < RING_OUT + 0.8 + pad) return true;   // 중앙 광장·강가 제외
+    if (inWater(x, z, pad + 0.3, false)) return true;           // 개울 제외
     for (const c of colliders) if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return true;
-    for (const n of NPCS) { // 길 근처 제외
+    for (const n of NPCS) { // 길·마을 광장 근처 제외
       const [nx, , nz] = n.position, L = Math.hypot(nx, nz), t = Math.max(0, Math.min(1, (x * nx + z * nz) / (L * L)));
       if (Math.hypot(x - nx * t, z - nz * t) < 2.2) return true;
+      if (Math.hypot(x - nx, z - nz) < NPC_SQUARE + 0.6) return true;
     }
     return false;
   };
-  const place = (count, pad, minR, fn) => { let made = 0; for (let i = 0; i < count * 20 && made < count; i++) { const a = rand() * Math.PI * 2, r = minR + rand() * (R - 1.5 - minR), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!blocked(x, z, pad)) { fn(x, z); made++; } } };
-  place(SETTINGS.treeCount, 1.6, 7, buildTree);
-  place(10, 1.2, 6, buildRock);
-  place(SETTINGS.flowerCount, 0.4, 3, buildFlower);
+  const place = (count, pad, minR, fn) => { let made = 0; for (let i = 0; i < count * 20 && made < count; i++) { const a = rand() * Math.PI * 2, r = minR + Math.sqrt(rand()) * (R - 1.5 - minR), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!blocked(x, z, pad)) { fn(x, z); made++; } } };
+  place(SETTINGS.treeCount, 1.6, RING_OUT, buildTree);
+  place(14, 1.2, RING_OUT, buildRock);
+  place(SETTINGS.flowerCount, 0.4, RING_OUT, buildFlower);
+  // 중앙 광장 가장자리 꽃밭
+  for (let i = 0; i < 28; i++) { const a = rand() * Math.PI * 2, rr = PLAZA_R + 0.2 + rand() * 0.5, x = Math.sin(a) * rr, z = Math.cos(a) * rr; if (!ZONES.some(zn => rayInfo(x, z, zn.angle).along > 0 && rayInfo(x, z, zn.angle).perp < BRIDGE_HALF + 0.6)) buildFlower(x, z); }
   mergeStatic(staticRoot); // 장식을 한 덩어리로 합치기 (렉 방지)
 
   // 플레이어
   player = buildCharacter({ skin: PLAYER.skin, shirt: PLAYER.shirt, pants: PLAYER.pants, hair: PLAYER.hair, species: 'human' });
-  player.root.position.set(0, 0, 4); player.root.rotation.y = Math.PI;
+  player.root.position.set(0, 0, 6.5); player.root.rotation.y = Math.PI;
   player.phase = 0; player.lastStep = 0;
   scene.add(player.root);
   loadModelOrFallback(player, PLAYER.model, PLAYER.modelScale);
@@ -787,6 +1089,8 @@ function initWorld() {
 
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   bindCameraControls();
+  animated.push(animateGates);
+  refreshMarkers();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => labels.forEach(d => d()));
 }
 
@@ -918,6 +1222,7 @@ function choose(i) {
 function closeDialog() {
   clearInterval(dlg.timer); dlg.typing = false; dlg.waitingChoice = false;
   $('dialog').classList.add('hidden'); state.mode = 'explore'; dlg.npc = null;
+  onProgress();
   if (!state.finishedShown && NPCS.every(n => state.done[n.id])) {
     state.finishedShown = true; $('finishPoints').textContent = state.points + ' ' + SETTINGS.rewardName;
     setTimeout(() => { Sound.fanfare(); state.mode = 'finish'; $('finishScreen').classList.remove('hidden'); }, 400);
@@ -926,12 +1231,31 @@ function closeDialog() {
 $('dialog').addEventListener('click', () => { if (state.mode === 'dialog') advance(); });
 
 function updateHud() {
-  $('questList').innerHTML = NPCS.map(n => '<li class="' + (state.done[n.id] ? 'done' : '') + '"><span class="mark">' + (state.done[n.id] ? '✓' : '') + '</span><span>' + n.role + ' · ' + n.name + '</span></li>').join('');
+  $('questList').innerHTML = NPCS.map(n => {
+    const done = state.done[n.id], open = npcUnlocked(n.id), zn = zoneOf(n.id);
+    return '<li class="' + (done ? 'done' : open ? '' : 'locked') + '"><span class="mark">' + (done ? '✓' : open ? '' : '🔒') + '</span><span>' +
+      (zn ? zn.emoji + ' ' : '') + n.role + ' · ' + n.name + '</span></li>';
+  }).join('');
   $('points').textContent = state.points; $('rewardName').textContent = SETTINGS.rewardName;
+  const next = NPCS.find(n => !state.done[n.id]), zn = next && zoneOf(next.id);
+  $('goal').textContent = next ? '🎯 다음 목표: ' + (zn ? zn.name + '의 ' : '') + next.name : '🎉 모든 교육 완료!';
 }
 
 let toastTimer;
 function showToast(text) { const t = $('toast'); t.textContent = text; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 1800); }
+
+// 퀴즈를 마치고 대화창을 닫을 때마다: 새로 열린 마을 문 열기, 표시 갱신
+function onProgress() {
+  ZONES.forEach((zn, i) => {
+    if (zoneUnlocked(i) && gates[i] && !gates[i].open) {
+      setGateOpen(i, true);
+      setTimeout(() => { showToast('🔓 ' + zn.emoji + ' ' + zn.name + ' 다리 문이 열렸어요!'); Sound.fanfare(); }, 500);
+    }
+  });
+  refreshMarkers(); updateHud();
+}
+// 선배 머리 위 표시: 잠긴 마을 선배는 숨기고, 통과하면 ✓
+function refreshMarkers() { npcs.forEach(n => { n.marker.visible = npcUnlocked(n.cfg.id); n.marker.userData.set(!!state.done[n.cfg.id]); }); }
 
 // 정답 시 색종이 효과
 function burst(pos) {
@@ -944,7 +1268,7 @@ function burst(pos) {
 }
 
 /* ───────────── 매 프레임 업데이트 ───────────── */
-function groundY(x, z) { return Math.hypot(x, z) < SETTINGS.islandRadius ? 0 : -0.3; }
+function groundY(x, z) { return onBridge(x, z) ? 0.2 : Math.hypot(x, z) < SETTINGS.islandRadius ? 0 : -0.3; }
 
 function updatePlayer(dt) {
   let ix = 0, iz = 0;
@@ -960,10 +1284,16 @@ function updatePlayer(dt) {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = -fz, rz = fx;
     let dx = fx * iz + rx * ix, dz = fz * iz + rz * ix; const l = Math.hypot(dx, dz); dx /= l; dz /= l;
     const run = keys.has('ShiftLeft') || keys.has('ShiftRight'), sp = SETTINGS.playerSpeed * (run ? SETTINGS.runMultiplier : 1);
-    p.x += dx * sp * dt; p.z += dz * sp * dt;
+    // 강물·잠긴 문은 못 지나감 (벽을 따라 미끄러지듯 이동)
+    const nx = p.x + dx * sp * dt, nz = p.z + dz * sp * dt, ok = (x, z) => !inWater(x, z, 0.35, true);
+    if (ok(nx, nz)) { p.x = nx; p.z = nz; } else if (ok(nx, p.z)) p.x = nx; else if (ok(p.x, nz)) p.z = nz;
+    else if (!ok(p.x, p.z)) { p.x = nx; p.z = nz; } // 혹시 물에 갇히면 빠져나올 수 있게
     // 충돌 밀어내기
     for (const c of colliders) { const ox = p.x - c.x, oz = p.z - c.z, d = Math.hypot(ox, oz), min = c.r + 0.45; if (d < min && d > 0.0001) { p.x = c.x + ox / d * min; p.z = c.z + oz / d * min; } }
-    const maxR = SETTINGS.islandRadius + 4.2, r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; }
+    const maxR = SETTINGS.islandRadius - 1.2, r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; }
+    // 마을에 들어서면 이름 알림
+    const area = areaAt(p.x, p.z);
+    if (area && area !== state.area) { if (state.area) showToast(area); state.area = area; $('area').textContent = '📍 ' + area; }
     // 진행 방향으로 부드럽게 회전
     const want = Math.atan2(dx, dz); let diff = want - player.root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     player.root.rotation.y += diff * Math.min(1, dt * 12);

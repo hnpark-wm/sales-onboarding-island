@@ -27,13 +27,13 @@ async function game(lock) {
     clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     document: { createElement: element },
     $: id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
-    Sound: { pop() {}, fanfare() {}, buzzer() {}, blip() {} }, burst() {}, showToast() {},
+    Sound: { pop() {}, fanfare() {}, buzzer() {}, blip() {} }, burst() {}, showToast() {}, onProgress() {},
   });
   vm.runInContext(config + `
     const state = { mode: 'start', points: 0, done: {}, wrong: {}, finishedShown: false };
     ${dialog}
     globalThis.api = {
-      get bank() { return quizBank; }, npcs: NPCS, state, dlg, talkTo, choose, unlockQuizzes, applyQuizData,
+      get bank() { return quizBank; }, npcs: NPCS, state, dlg, talkTo, choose, unlockQuizzes, applyQuizData, zones: ZONES, zoneUnlocked,
       untilChoice() {
         for (let i = 0; i < 40 && !dlg.waitingChoice && state.mode === 'dialog'; i++) {
           if (dlg.typing) finishTyping(); else advance();
@@ -109,6 +109,16 @@ test('quizzes.lock.js matches quizzes.json (only when QUIZ_PASSWORD is set)', { 
   const { api } = await game(window.QUIZ_LOCK);
   assert.equal(await api.unlockQuizzes(process.env.QUIZ_PASSWORD), 'ok');
   assert.equal(api.bank.product.length, data['상품안내'].length);
+});
+
+test('villages unlock in order as each senior is completed', async () => {
+  const { api } = await game();
+  const z = api.zones;
+  assert.deepEqual([0, 1, 2].map(i => api.zoneUnlocked(i)), [true, false, false]);
+  api.state.done[z[0].npc] = true;
+  assert.deepEqual([0, 1, 2].map(i => api.zoneUnlocked(i)), [true, true, false]);
+  api.state.done[z[1].npc] = true;
+  assert.deepEqual([0, 1, 2].map(i => api.zoneUnlocked(i)), [true, true, true]);
 });
 
 test('page scripts have no syntax errors', () => {
