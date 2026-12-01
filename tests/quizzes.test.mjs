@@ -147,7 +147,7 @@ test('stars: mistakes lower stars, retry keeps best record without extra points'
   assert.equal(api.state.points, points);         // no extra points on retry
   api.talkTo(npc); api.untilChoice(); api.choose(0); play(3); // worse run keeps best
   assert.equal(api.state.stars.product, 2);
-  api.talkTo(npc); api.untilChoice(); api.choose(1);          // "다음에 할게요" closes
+  api.talkTo(npc); api.untilChoice(); api.choose(2);          // "다음에 할게요" closes
   api.untilChoice();
   assert.equal(api.state.mode, 'explore');
   assert.equal(api.starsFor(0), 3);
