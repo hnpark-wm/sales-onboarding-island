@@ -26,7 +26,6 @@
   #questList li{display:flex;align-items:center;gap:8px}
   #questList .mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eadfc4;font-size:13px}
   #questList li.done .mark{background:var(--green);color:#fff}
-  #questList li.done span:last-child{color:var(--ink-soft);text-decoration:line-through}
   #questList li.locked span:last-child{color:#b3a48c}
   #questList li.locked .mark{background:transparent}
   #hud .goal{margin-top:6px;font-size:14px;color:var(--green-dark)}
@@ -68,8 +67,49 @@
   .card p{margin:6px 0;font-size:17px;color:var(--ink-soft);line-height:1.6}
   .card ul{text-align:left;margin:18px auto;padding:14px 20px;background:#fff;border-radius:18px;font-size:15px;line-height:1.9;list-style:none;max-width:380px}
   .big-btn{font-family:var(--font);font-size:22px;color:#fff;background:var(--green);border:0;border-radius:999px;padding:14px 40px;box-shadow:0 6px 0 var(--green-dark);cursor:pointer;margin-top:8px}
-  #pwInput{display:block;width:100%;max-width:300px;margin:4px auto 6px;font-family:var(--font);font-size:18px;text-align:center;padding:12px 16px;border:3px solid var(--cream-dark);border-radius:999px;background:#fff;color:var(--ink);outline:none}
-  #pwInput:focus{border-color:var(--green)}
+  #nameInput,#pwInput{display:block;width:100%;max-width:300px;margin:4px auto 6px;font-family:var(--font);font-size:18px;text-align:center;padding:12px 16px;border:3px solid var(--cream-dark);border-radius:999px;background:#fff;color:var(--ink);outline:none}
+  #nameInput:focus,#pwInput:focus{border-color:var(--green)}
+
+  /* 별점·칭호 */
+  #hud .title-line{font-size:14px;color:#b07d2a;margin:-4px 0 8px}
+  #questList .qs{margin-left:auto;padding-left:8px;color:#f5b301;letter-spacing:1px;font-size:14px}
+  #questList .qs i{font-style:normal;color:#e3d6b8}
+  #questList li.done span.q{color:var(--ink-soft);text-decoration:none}
+  #pop{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:7;text-align:center;pointer-events:none}
+  #pop .stars{font-size:76px;letter-spacing:8px;filter:drop-shadow(0 5px 0 #0002)}
+  #pop .stars span{display:inline-block;animation:starIn .5s cubic-bezier(.3,1.7,.5,1) both}
+  #pop .stars span:nth-child(2){animation-delay:.18s} #pop .stars span:nth-child(3){animation-delay:.36s}
+  #pop .stars .off{filter:grayscale(1) opacity(.35)}
+  #pop .msg{display:inline-block;margin-top:8px;font-size:24px;background:var(--cream);color:var(--ink);border-radius:999px;padding:10px 26px;box-shadow:0 6px 0 var(--cream-dark),0 12px 30px #0003;animation:starIn .4s .5s both}
+  #pop .big{font-size:64px;animation:starIn .5s cubic-bezier(.3,1.7,.5,1) both}
+  @keyframes starIn{from{transform:scale(0) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+
+  /* 수료증 */
+  .cert{max-width:580px;padding:22px;max-height:calc(100vh - 32px);overflow:auto}
+  .cert-inner{border:5px double #c99a6b;border-radius:26px;padding:20px 22px 16px;background:#fffdf6}
+  .cert-badge{font-size:48px;line-height:1}
+  .cert h1{letter-spacing:12px;font-size:38px;margin:4px 0 8px;color:#8a5a3b}
+  .cert .cert-name{font-size:20px;margin:4px 0}
+  .cert .cert-name b{font-size:32px;font-weight:400;color:var(--ink);border-bottom:3px solid #f0dcae;padding:0 10px}
+  .cert .cert-title{font-size:22px;color:#b07d2a;margin:8px 0}
+  .cert .cert-text{font-size:15px;margin:6px 8px 12px}
+  .cert-table{margin:0 auto 10px;border-collapse:collapse;font-size:16px;color:var(--ink)}
+  .cert-table td{padding:5px 12px;border-bottom:2px dashed #efe1bd;text-align:left}
+  .cert-table td.s{color:#f5b301;letter-spacing:2px;text-align:right}
+  .cert-table td.s i{font-style:normal;color:#e3d6b8}
+  .cert .cert-total{font-size:18px;color:var(--ink)}
+  .cert .cert-date,.cert .cert-issuer{font-size:14px;margin:2px 0}
+  .cert-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .cert-actions .big-btn{font-size:18px;padding:12px 26px}
+  .big-btn.sub{background:#c99a6b;box-shadow:0 6px 0 #9a6a43}
+  @media print{
+    body{background:#fff!important}
+    body *{visibility:hidden}
+    #finishScreen{position:static;background:none;display:block!important}
+    #cert,#cert *{visibility:visible}
+    #cert{position:absolute;left:0;top:0;right:0;margin:0 auto;box-shadow:none;max-height:none;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .cert-actions{display:none!important}
+  }
   #pwMsg{color:#e86a5c!important;font-size:15px!important}
   .big-btn:disabled{opacity:.6;cursor:wait}
   .big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--green-dark)}
@@ -81,7 +121,8 @@
 <div id="game"></div>
 
 <div id="hud" class="hidden">
-  <h2>🏝️ 온보딩 진행</h2>
+  <h2>🏝️ <span id="hudName">온보딩</span> 진행</h2>
+  <div id="titleLine" class="title-line"></div>
   <ul id="questList"></ul>
   <div class="points">⭐ <b id="points">0</b> <span id="rewardName"></span></div>
   <div id="goal" class="goal"></div>
@@ -91,6 +132,7 @@
 <div id="soundBar" class="hidden">
   <button id="bgmBtn" class="pill" type="button">🎵 배경음 켜짐</button>
   <button id="sfxBtn" class="pill" type="button">🔊 효과음 켜짐</button>
+  <button id="certBtn" class="pill hidden" type="button">📜 수료증</button>
 </div>
 
 <div id="help" class="hidden"></div>
@@ -116,6 +158,7 @@
       <li>🔢 퀴즈는 클릭하거나 <b>숫자 1~4</b></li>
     </ul>
     <form id="pwForm" onsubmit="return false">
+      <input id="nameInput" type="text" maxlength="12" placeholder="내 이름 (수료증에 들어가요)" autocomplete="name" aria-label="내 이름">
       <input id="pwInput" type="password" placeholder="교육 비밀번호" autocomplete="current-password" aria-label="교육 비밀번호">
       <p id="pwMsg" class="hidden"></p>
       <button id="startBtn" class="big-btn" type="submit">섬으로 출발! 🌴</button>
@@ -124,12 +167,25 @@
   </div>
 </div>
 
+<div id="pop" class="hidden"></div>
+
 <div id="finishScreen" class="overlay hidden">
-  <div class="card">
-    <h1>🎉 교육 완료!</h1>
-    <p>세 분의 선배를 모두 만나고 퀴즈를 통과했어요.</p>
-    <p style="font-size:22px;color:var(--ink)">획득 ⭐ <b id="finishPoints">0</b></p>
-    <button id="finishBtn" class="big-btn" type="button">섬 계속 둘러보기</button>
+  <div class="card cert" id="cert">
+    <div class="cert-inner">
+      <div class="cert-badge">🏅</div>
+      <h1 id="certHeading">수 료 증</h1>
+      <p class="cert-name"><b id="certName">상담원</b> 님</p>
+      <p class="cert-title" id="certTitle"></p>
+      <p class="cert-text" id="certText"></p>
+      <table class="cert-table"><tbody id="certTable"></tbody></table>
+      <p class="cert-total">⭐ 별 <b id="certStars">0</b>개 · <b id="finishPoints">0</b></p>
+      <p class="cert-date" id="certDate"></p>
+      <p class="cert-issuer" id="certIssuer"></p>
+    </div>
+    <div class="cert-actions">
+      <button id="printBtn" class="big-btn sub" type="button">🖨️ 인쇄 · PDF 저장</button>
+      <button id="finishBtn" class="big-btn" type="button">섬 계속 둘러보기</button>
+    </div>
   </div>
 </div>
 
@@ -299,6 +355,34 @@ const ZONES = [
 function zoneUnlocked(i) { return !SETTINGS.lockZones || i === 0 || !!state.done[ZONES[i - 1].npc]; }
 function npcUnlocked(id) { const i = ZONES.findIndex(z => z.npc === id); return i < 0 || zoneUnlocked(i); }
 function zoneOf(id) { return ZONES.find(z => z.npc === id); }
+
+// ── 별점 ──
+// 선배 한 명의 문제를 모두 맞히면, 그동안 틀린 횟수로 별을 줍니다. (다시 도전하면 더 좋은 기록만 남아요)
+const STARS = {
+  threeIfWrongAtMost: 0,   // 이 횟수 이하로 틀리면 ⭐⭐⭐ (0 = 한 번도 안 틀려야 함)
+  twoIfWrongAtMost: 2,     // 이 횟수 이하로 틀리면 ⭐⭐, 더 많이 틀리면 ⭐
+};
+function starsFor(wrong) { return wrong <= STARS.threeIfWrongAtMost ? 3 : wrong <= STARS.twoIfWrongAtMost ? 2 : 1; }
+
+// ── 칭호 ──
+// 모은 별 개수(stars) 이상이 되면 칭호가 올라갑니다. 별이 적은 것부터 순서대로 적어 주세요. (선배 3명 × 별 3개 = 최대 9개)
+const TITLES = [
+  { stars: 0, title: '🌱 새싹 상담원' },
+  { stars: 2, title: '🐣 견습 상담원' },
+  { stars: 4, title: '📦 상품 척척박사' },
+  { stars: 6, title: '💳 결제 마스터' },
+  { stars: 8, title: '🛡️ 해지방어 달인' },
+  { stars: 9, title: '👑 전설의 상담왕' },
+];
+function totalStars() { return Object.values(state.stars || {}).reduce((a, b) => a + b, 0); }
+function titleFor(n) { let t = TITLES[0].title; TITLES.forEach(x => { if (n >= x.stars) t = x.title; }); return t; }
+
+// ── 수료증 문구 ──
+const CERT = {
+  heading: '수 료 증',
+  text: '위 사람은 세일즈 온보딩 아일랜드의 모든 교육 과정을 성실히 마쳤기에 이 증서를 드립니다.',
+  issuer: '세일즈 온보딩 아일랜드 교육팀',
+};
 
 // ── 카테고리별 외부 퀴즈 ──
 // quizzes.json의 각 카테고리 배열에 문제를 순서대로 추가한 뒤 「퀴즈잠금.bat」을 실행하세요.
@@ -538,6 +622,7 @@ function roundRect(ctx, x, y, w, h, r) {
 
 // 머리 위 3D 이름표
 function makeLabel(name, sub, color) {
+  let N = name, S = sub;
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 170;
   const tex = new THREE.CanvasTexture(canvas);
   const draw = () => {
@@ -546,22 +631,33 @@ function makeLabel(name, sub, color) {
     c.fillStyle = '#fff8e7'; roundRect(c, 16, 8, 472, 136, 60); c.fill();
     c.fillStyle = color; roundRect(c, 16, 8, 472, 136, 60); c.lineWidth = 8; c.strokeStyle = color; c.stroke();
     c.textAlign = 'center'; c.fillStyle = '#5b4636';
-    c.font = "56px Jua, 'Malgun Gothic', sans-serif"; c.fillText(name, 252, 78);
-    c.fillStyle = '#8a7462'; c.font = "34px Jua, 'Malgun Gothic', sans-serif"; c.fillText(sub, 252, 124);
+    c.font = "56px Jua, 'Malgun Gothic', sans-serif"; c.fillText(N, 252, 78);
+    c.fillStyle = '#8a7462'; c.font = "34px Jua, 'Malgun Gothic', sans-serif"; c.fillText(S, 252, 124);
     tex.needsUpdate = true;
   };
   draw(); labels.push(draw);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-  sp.scale.set(3.2, 1.06, 1); return sp;
+  sp.scale.set(3.2, 1.06, 1);
+  sp.userData.setText = (n, s) => { N = n; S = s; draw(); }; // 글자 바꾸기 (플레이어 칭호용)
+  return sp;
 }
 
 // 머리 위 퀘스트 표시 (! → ✓)
+// 통과하면 받은 별 개수(★★★)로 바뀝니다.
 function makeMarker() {
   const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;
   const tex = new THREE.CanvasTexture(canvas);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
   sp.scale.set(0.9, 0.9, 1);
-  sp.userData.set = done => {
+  sp.userData.set = (done, stars) => {
+    if (done && stars) {
+      canvas.width = 320; canvas.height = 128; const c = canvas.getContext('2d');
+      c.fillStyle = '#5fb35a'; roundRect(c, 8, 10, 304, 108, 54); c.fill(); c.lineWidth = 8; c.strokeStyle = '#fff'; c.stroke();
+      c.font = "bold 70px 'Malgun Gothic', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let k = 0; k < 3; k++) { c.fillStyle = k < stars ? '#ffd45c' : '#3f8f3d'; c.fillText('★', 80 + k * 80, 68); }
+      sp.scale.set(2.0, 0.8, 1); tex.dispose(); tex.image = canvas; tex.needsUpdate = true; return;
+    }
+    canvas.width = 128; canvas.height = 128; sp.scale.set(0.9, 0.9, 1);
     const c = canvas.getContext('2d'); c.clearRect(0, 0, 128, 128);
     c.fillStyle = done ? '#5fb35a' : '#ffd45c'; c.beginPath(); c.arc(64, 64, 56, 0, Math.PI * 2); c.fill();
     c.lineWidth = 8; c.strokeStyle = '#fff'; c.stroke();
@@ -1003,7 +1099,7 @@ function buildZone(zn) {
 }
 
 /* ───────────── 게임 상태 ───────────── */
-const state = { mode: 'start', points: 0, done: {}, wrong: {}, finishedShown: false };
+const state = { mode: 'start', points: 0, done: {}, wrong: {}, stars: {}, finishedShown: false, name: '', title: '' };
 const keys = new Set();
 let player, npcs = [], nearNpc = null;
 const cam = { yaw: 0, pitch: 0.55, dist: 12, target: null };
@@ -1085,6 +1181,7 @@ function initWorld() {
   player.phase = 0; player.lastStep = 0;
   scene.add(player.root);
   loadModelOrFallback(player, PLAYER.model, PLAYER.modelScale);
+  player.label = makeLabel('나', titleFor(0), PLAYER.shirt); player.label.position.y = 2.75; player.label.scale.set(2.5, 0.83, 1); player.root.add(player.label);
   cam.target.copy(player.root.position);
 
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
@@ -1114,7 +1211,7 @@ addEventListener('keydown', e => {
   keys.add(e.code); keyTime.set(e.code, performance.now());
   if (e.repeat || state.mode === 'start') return;
   if (e.code === 'KeyM') Sound.toggleBgm();
-  if (state.mode === 'explore' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && nearNpc) talkTo(nearNpc);
+  if (state.mode === 'explore' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') ) { const n = findNearNpc(); if (n) talkTo(n); }
   else if (state.mode === 'dialog') {
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') advance();
     const num = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[e.code];
@@ -1144,8 +1241,9 @@ function talkTo(n) {
   dlg.npc = n; dlg.i = -1;
   dlg.quizzes = quizBank[n.cfg.id]; dlg.quizIndex = 0;
   const done = state.done[n.cfg.id];
+  dlg.firstClear = !done; dlg.sessionWrong = 0; dlg.menu = null; // 포인트는 처음 통과할 때만, 별은 다시 도전해도 갱신
   dlg.steps = (done ? n.cfg.afterLines : n.cfg.lines).map(text => ({ type: 'line', text }));
-  if (!done) dlg.steps.push({ type: 'quiz' });
+  dlg.steps.push({ type: done ? 'retry' : 'quiz' });
   $('dlgName').textContent = n.cfg.name; $('dlgName').style.background = n.cfg.shirt;
   $('dialog').classList.remove('hidden'); Sound.pop();
   nextStep();
@@ -1156,7 +1254,14 @@ function nextStep() {
   if (dlg.i >= dlg.steps.length) return closeDialog();
   const s = dlg.steps[dlg.i];
   if (s.type === 'line') typeText(s.text);
-  else {
+  else if (s.type === 'retry') {
+    const st = (state.stars || {})[dlg.npc.cfg.id] || 0;
+    typeText(st >= 3 ? '별 3개 만점이에요! 복습 삼아 한 번 더 풀어 볼래요?' : '지금 별 ' + st + '개예요. 다시 도전해서 별을 더 모아 볼래요?',
+      () => showMenu(['🔁 다시 도전하기', '👋 다음에 할게요'], k => {
+        if (k === 0) { dlg.sessionWrong = 0; dlg.steps = dlg.steps.slice(0, dlg.i + 1).concat({ type: 'quiz', quizIndex: 0 }); }
+        nextStep();
+      }));
+  } else {
     dlg.quizIndex = s.quizIndex || 0;
     typeText(dlg.quizzes[dlg.quizIndex].question, showChoices);
   }
@@ -1196,24 +1301,49 @@ function showChoices() {
   });
 }
 
+// 퀴즈가 아닌 선택지 (예: 다시 도전할까요?)
+function showMenu(labels, handler) {
+  dlg.waitingChoice = true; dlg.menu = handler; const box = $('dlgChoices'); box.innerHTML = '';
+  labels.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = '<b>' + (i + 1) + '</b>'; b.append(c);
+    b.onclick = ev => { ev.stopPropagation(); choose(i); };
+    box.appendChild(b);
+  });
+}
+
+function starLine(st, prev, wrong) {
+  const stars = '⭐'.repeat(st) + '☆'.repeat(3 - st);
+  return stars + ' 별 ' + st + '개! ' + (wrong === 0 ? '한 번도 안 틀렸어요. 완벽해요!' : '이번에 ' + wrong + '번 틀렸어요. 다시 도전하면 별을 더 받을 수 있어요!') +
+    (prev && st > prev ? ' 🎉 기록 갱신!' : '');
+}
+
 function choose(i) {
   if (!dlg.waitingChoice) return;
-  const q = dlg.quizzes[dlg.quizIndex], id = dlg.npc.cfg.id, buttons = [...$('dlgChoices').children];
+  const buttons = [...$('dlgChoices').children];
   if (!buttons[i]) return;
+  if (dlg.menu) { const h = dlg.menu; dlg.menu = null; dlg.waitingChoice = false; Sound.pop(); h(i); return; }
+  const q = dlg.quizzes[dlg.quizIndex], id = dlg.npc.cfg.id;
   dlg.waitingChoice = false; buttons.forEach(b => b.disabled = true);
   const rest = dlg.steps.slice(0, dlg.i + 1);
   if (i === q.answer) {
     buttons[i].classList.add('correct'); Sound.fanfare();
     const complete = dlg.quizIndex + 1 >= dlg.quizzes.length;
-    if (complete) { state.done[id] = true; dlg.npc.marker.userData.set(true); }
-    state.points += SETTINGS.rewardPerQuiz;
+    if (dlg.firstClear) { state.points += SETTINGS.rewardPerQuiz; showToast('⭐ +' + SETTINGS.rewardPerQuiz + ' ' + SETTINGS.rewardName); }
+    const extra = [];
+    if (complete) {
+      state.stars = state.stars || {};
+      const st = starsFor(dlg.sessionWrong), prev = state.stars[id] || 0;
+      state.stars[id] = Math.max(prev, st); state.done[id] = true;
+      extra.push({ type: 'line', text: starLine(st, prev, dlg.sessionWrong) });
+      onNpcComplete(id, st, prev);
+    }
     burst(dlg.npc.ch.root.position); updateHud();
-    showToast('⭐ +' + SETTINGS.rewardPerQuiz + ' ' + SETTINGS.rewardName);
     const following = complete ? dlg.npc.cfg.afterLines.map(text => ({ type: 'line', text })) : [{ type: 'quiz', quizIndex: dlg.quizIndex + 1 }];
-    dlg.steps = rest.concat({ type: 'line', text: '⭕ 정답이에요! ' + q.explain }, following);
+    dlg.steps = rest.concat({ type: 'line', text: '⭕ 정답이에요! ' + q.explain }, extra, following);
   } else {
     buttons[i].classList.add('wrong'); Sound.buzzer();
-    state.wrong[id] = (state.wrong[id] || 0) + 1;
+    state.wrong[id] = (state.wrong[id] || 0) + 1; dlg.sessionWrong++;
     dlg.steps = rest.concat({ type: 'line', text: '❌ 아쉬워요! 힌트: ' + q.hint }, { type: 'quiz', quizIndex: dlg.quizIndex });
   }
   setTimeout(nextStep, 900);
@@ -1224,8 +1354,8 @@ function closeDialog() {
   $('dialog').classList.add('hidden'); state.mode = 'explore'; dlg.npc = null;
   onProgress();
   if (!state.finishedShown && NPCS.every(n => state.done[n.id])) {
-    state.finishedShown = true; $('finishPoints').textContent = state.points + ' ' + SETTINGS.rewardName;
-    setTimeout(() => { Sound.fanfare(); state.mode = 'finish'; $('finishScreen').classList.remove('hidden'); }, 400);
+    state.finishedShown = true;
+    setTimeout(() => showCertificate(true), 400);
   }
 }
 $('dialog').addEventListener('click', () => { if (state.mode === 'dialog') advance(); });
@@ -1233,9 +1363,11 @@ $('dialog').addEventListener('click', () => { if (state.mode === 'dialog') advan
 function updateHud() {
   $('questList').innerHTML = NPCS.map(n => {
     const done = state.done[n.id], open = npcUnlocked(n.id), zn = zoneOf(n.id);
-    return '<li class="' + (done ? 'done' : open ? '' : 'locked') + '"><span class="mark">' + (done ? '✓' : open ? '' : '🔒') + '</span><span>' +
-      (zn ? zn.emoji + ' ' : '') + n.role + ' · ' + n.name + '</span></li>';
+    const st = (state.stars || {})[n.id] || 0;
+    return '<li class="' + (done ? 'done' : open ? '' : 'locked') + '"><span class="mark">' + (done ? '✓' : open ? '' : '🔒') + '</span><span class="q">' +
+      (zn ? zn.emoji + ' ' : '') + n.role + ' · ' + n.name + '</span>' + (done ? '<span class="qs">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></span>' : '') + '</li>';
   }).join('');
+  $('titleLine').textContent = titleFor(totalStars()) + ' · ⭐ ' + totalStars() + '/' + NPCS.length * 3;
   $('points').textContent = state.points; $('rewardName').textContent = SETTINGS.rewardName;
   const next = NPCS.find(n => !state.done[n.id]), zn = next && zoneOf(next.id);
   $('goal').textContent = next ? '🎯 다음 목표: ' + (zn ? zn.name + '의 ' : '') + next.name : '🎉 모든 교육 완료!';
@@ -1255,7 +1387,52 @@ function onProgress() {
   refreshMarkers(); updateHud();
 }
 // 선배 머리 위 표시: 잠긴 마을 선배는 숨기고, 통과하면 ✓
-function refreshMarkers() { npcs.forEach(n => { n.marker.visible = npcUnlocked(n.cfg.id); n.marker.userData.set(!!state.done[n.cfg.id]); }); }
+function refreshMarkers() { npcs.forEach(n => { n.marker.visible = npcUnlocked(n.cfg.id); n.marker.userData.set(!!state.done[n.cfg.id], state.stars[n.cfg.id]); }); }
+
+// 화면 가운데 큰 알림 (별점, 칭호)
+let popTimer;
+function showPop(html, ms) {
+  const p = $('pop'); p.innerHTML = html; p.classList.remove('hidden');
+  clearTimeout(popTimer); popTimer = setTimeout(() => p.classList.add('hidden'), ms || 2200);
+}
+// 선배 한 명의 문제를 모두 맞혔을 때
+function onNpcComplete(id, st, prev) {
+  refreshMarkers();
+  setTimeout(() => {
+    const stars = [0, 1, 2].map(k => '<span class="' + (k < st ? '' : 'off') + '">⭐</span>').join('');
+    const msg = prev && st > prev ? '🎉 기록 갱신! 별 ' + st + '개' : prev && st <= prev ? '최고 기록 별 ' + prev + '개 유지' : '별 ' + st + '개 획득!';
+    showPop('<div class="stars">' + stars + '</div><div class="msg">' + msg + '</div>', 2300);
+    for (let k = 0; k < st; k++) setTimeout(() => Sound.blip(520 + k * 180), 180 * k + 60);
+  }, 950);
+  setTimeout(checkTitle, 3400);
+}
+// 별이 늘어 칭호가 바뀌었으면 축하
+function checkTitle(silent) {
+  const t = titleFor(totalStars());
+  if (t === state.title) return;
+  const first = !state.title; state.title = t;
+  player.label.userData.setText(state.name || '나', t); updateHud();
+  if (!first && !silent) { showPop('<div class="big">🏅</div><div class="msg">새 칭호 획득! <b>' + t + '</b></div>', 2600); Sound.fanfare(); }
+}
+// 수료증 보여주기 (fanfare = 처음 수료할 때 축하 소리)
+function showCertificate(fanfare) {
+  const total = totalStars(), max = NPCS.length * 3;
+  $('certHeading').textContent = CERT.heading;
+  $('certName').textContent = state.name || '상담원';
+  $('certTitle').textContent = titleFor(total);
+  $('certText').textContent = CERT.text;
+  $('certTable').innerHTML = NPCS.map(n => {
+    const zn = zoneOf(n.id), st = state.stars[n.id] || 0;
+    return '<tr><td>' + (zn ? zn.emoji + ' ' : '') + n.role + '</td><td>' + n.name + '</td><td class="s">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></td></tr>';
+  }).join('');
+  $('certStars').textContent = total + ' / ' + max;
+  $('finishPoints').textContent = state.points + ' ' + SETTINGS.rewardName;
+  const d = new Date(); $('certDate').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  $('certIssuer').textContent = CERT.issuer;
+  $('certBtn').classList.remove('hidden');
+  state.mode = 'finish'; $('finishScreen').classList.remove('hidden');
+  if (fanfare) Sound.fanfare(); else Sound.pop();
+}
 
 // 정답 시 색종이 효과
 function burst(pos) {
@@ -1307,11 +1484,16 @@ function updatePlayer(dt) {
   p.y += (groundY(p.x, p.z) - p.y) * Math.min(1, dt * 10);
 }
 
+// 지금 대화할 수 있는 가장 가까운 선배 (키를 누른 순간 위치로 계산)
+function findNearNpc() {
+  let best = Infinity, found = null; const p = player.root.position;
+  npcs.forEach(n => { const d = Math.hypot(p.x - n.ch.root.position.x, p.z - n.ch.root.position.z); if (d < SETTINGS.talkDistance && d < best) { best = d; found = n; } });
+  return found;
+}
 function updateNpcs(t, dt) {
-  nearNpc = null; let best = Infinity; const p = player.root.position;
+  nearNpc = findNearNpc(); const p = player.root.position;
   npcs.forEach(n => {
     const r = n.ch.root, d = Math.hypot(p.x - r.position.x, p.z - r.position.z);
-    if (d < SETTINGS.talkDistance && d < best) { best = d; nearNpc = n; }
     // 가까이 오면 플레이어를 바라봄
     const want = d < 7 ? Math.atan2(p.x - r.position.x, p.z - r.position.z) : n.baseYaw;
     let diff = want - r.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.rotation.y += diff * Math.min(1, dt * 5);
@@ -1357,13 +1539,17 @@ $('startTitle').textContent = SETTINGS.title; $('startSub').textContent = SETTIN
 $('bgmBtn').onclick = () => Sound.toggleBgm();
 $('sfxBtn').onclick = () => Sound.toggleSfx();
 $('finishBtn').onclick = () => { $('finishScreen').classList.add('hidden'); state.mode = 'explore'; Sound.pop(); };
+$('printBtn').onclick = () => window.print();
+$('certBtn').onclick = () => { if (state.mode === 'explore') showCertificate(false); };
+// 지난번에 입력한 이름 불러오기 (이 PC에만 저장)
+try { $('nameInput').value = localStorage.getItem('onboardingName') || ''; } catch (e) {}
 
 if (typeof THREE === 'undefined') {
   showLoadError('3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.');
 } else {
   try {
     initWorld(); updateHud(); updateSoundButtons(); loop();
-    $('pwInput').focus();
+    ($('nameInput').value ? $('pwInput') : $('nameInput')).focus();
     $('pwForm').onsubmit = async e => {
       e.preventDefault();
       Sound.init(); Sound.pop();
@@ -1376,7 +1562,11 @@ if (typeof THREE === 'undefined') {
         Sound.buzzer(); $('pwInput').select(); return;
       }
       if (result === 'missing') showToast('교육 문제 파일을 찾지 못해 연습 문제로 진행해요.');
-      $('pwInput').blur(); keys.clear();
+      $('pwInput').blur(); $('nameInput').blur(); keys.clear();
+      state.name = $('nameInput').value.trim().slice(0, 12);
+      try { localStorage.setItem('onboardingName', state.name); } catch (e) {}
+      $('hudName').textContent = state.name ? state.name + '님의' : '온보딩';
+      checkTitle(true); player.label.userData.setText(state.name || '나', state.title);
       if (Sound.bgmOn) Sound.startBgm();
       $('startScreen').classList.add('hidden');
       ['hud', 'soundBar', 'help'].forEach(id => $(id).classList.remove('hidden'));

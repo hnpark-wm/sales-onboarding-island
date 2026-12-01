@@ -27,13 +27,14 @@ async function game(lock) {
     clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     document: { createElement: element },
     $: id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
-    Sound: { pop() {}, fanfare() {}, buzzer() {}, blip() {} }, burst() {}, showToast() {}, onProgress() {},
+    Sound: { pop() {}, fanfare() {}, buzzer() {}, blip() {} }, burst() {}, showToast() {}, onProgress() {}, onNpcComplete() {},
   });
   vm.runInContext(config + `
     const state = { mode: 'start', points: 0, done: {}, wrong: {}, finishedShown: false };
     ${dialog}
     globalThis.api = {
       get bank() { return quizBank; }, npcs: NPCS, state, dlg, talkTo, choose, unlockQuizzes, applyQuizData, zones: ZONES, zoneUnlocked,
+      starsFor, titleFor, totalStars,
       untilChoice() {
         for (let i = 0; i < 40 && !dlg.waitingChoice && state.mode === 'dialog'; i++) {
           if (dlg.typing) finishTyping(); else advance();
@@ -119,6 +120,39 @@ test('villages unlock in order as each senior is completed', async () => {
   assert.deepEqual([0, 1, 2].map(i => api.zoneUnlocked(i)), [true, true, false]);
   api.state.done[z[1].npc] = true;
   assert.deepEqual([0, 1, 2].map(i => api.zoneUnlocked(i)), [true, true, true]);
+});
+
+test('stars: mistakes lower stars, retry keeps best record without extra points', async () => {
+  const { api, timers } = await game(await encryptQuizzes(jsonText, TEST_PW));
+  await api.unlockQuizzes(TEST_PW);
+  const cfg = api.npcs[0], npc = { cfg, marker: { userData: { set() {} } }, ch: { root: { position: {} } } };
+  const flush = () => { timers.filter(t => t.ms === 900).at(-1).fn(); api.untilChoice(); };
+  const play = wrongOnFirst => {
+    api.untilChoice();
+    const count = api.dlg.quizzes.length;
+    for (let index = 0; index < count; index++) {
+      const answer = api.dlg.quizzes[index].answer;
+      if (index < wrongOnFirst) { api.choose((answer + 1) % api.dlg.quizzes[index].choices.length); flush(); }
+      api.choose(answer); flush();
+    }
+  };
+  api.talkTo(npc); play(3);                       // 3 mistakes -> 1 star
+  assert.equal(api.state.stars.product, 1);
+  const points = api.state.points;
+  assert.equal(points, api.dlg.quizzes.length * 100);
+  api.talkTo(npc); api.untilChoice();             // retry menu
+  assert.ok(api.dlg.menu);
+  api.choose(0); play(1);                         // retry with 1 mistake -> 2 stars
+  assert.equal(api.state.stars.product, 2);
+  assert.equal(api.state.points, points);         // no extra points on retry
+  api.talkTo(npc); api.untilChoice(); api.choose(0); play(3); // worse run keeps best
+  assert.equal(api.state.stars.product, 2);
+  api.talkTo(npc); api.untilChoice(); api.choose(1);          // "다음에 할게요" closes
+  api.untilChoice();
+  assert.equal(api.state.mode, 'explore');
+  assert.equal(api.starsFor(0), 3);
+  assert.equal(api.titleFor(0), api.titleFor(1));
+  assert.notEqual(api.titleFor(9), api.titleFor(0));
 });
 
 test('page scripts have no syntax errors', () => {
