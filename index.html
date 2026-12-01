@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세일즈 온보딩 아일랜드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#fff8e7; --cream-dark:#f3e6c4; --ink:#5b4636; --ink-soft:#8a7462;
+    --green:#5fb35a; --green-dark:#3f8f3d; --red:#e86a5c; --yellow:#ffd45c;
+    --font:'Jua','Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#9fd9f2;font-family:var(--font);color:var(--ink);user-select:none}
+  #game{position:fixed;inset:0}
+  #game canvas{display:block;cursor:grab}
+  #game canvas:active{cursor:grabbing}
+  .hidden{display:none!important}
+
+  /* 왼쪽 위: 진행 현황 */
+  #hud{position:fixed;top:16px;left:16px;background:var(--cream);border-radius:22px;padding:14px 18px;box-shadow:0 6px 0 var(--cream-dark),0 10px 24px #0002;min-width:220px}
+  #hud h2{margin:0 0 8px;font-size:18px;font-weight:400}
+  #questList{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.8}
+  #questList li{display:flex;align-items:center;gap:8px}
+  #questList .mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eadfc4;font-size:13px}
+  #questList li.done .mark{background:var(--green);color:#fff}
+  #questList li.done span:last-child{color:var(--ink-soft);text-decoration:line-through}
+  #hud .points{margin-top:8px;padding-top:8px;border-top:2px dashed #e6d7b4;font-size:16px}
+
+  /* 오른쪽 위: 소리 버튼 */
+  #soundBar{position:fixed;top:16px;right:16px;display:flex;gap:8px}
+  .pill{font-family:var(--font);font-size:15px;color:var(--ink);background:var(--cream);border:0;border-radius:999px;padding:10px 16px;box-shadow:0 4px 0 var(--cream-dark),0 8px 18px #0002;cursor:pointer}
+  .pill:active{transform:translateY(3px);box-shadow:0 1px 0 var(--cream-dark)}
+  .pill.off{opacity:.6}
+
+  /* 아래 왼쪽: 조작법 */
+  #help{position:fixed;left:16px;bottom:16px;background:#fff8e7d9;border-radius:14px;padding:8px 14px;font-size:13px;color:var(--ink-soft)}
+
+  /* 대화 가능 안내 */
+  #prompt{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 22px;font-size:17px;box-shadow:0 8px 20px #0003;animation:bob 1.2s ease-in-out infinite}
+  #prompt kbd{background:#fff;color:var(--ink);border-radius:8px;padding:1px 8px;margin-right:4px;font-family:var(--font)}
+  @keyframes bob{50%{transform:translate(-50%,-5px)}}
+
+  /* 대화창 (둥근 말풍선) */
+  #dialog{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(760px,calc(100% - 32px));background:var(--cream);border-radius:46px;padding:38px 44px 30px;box-shadow:0 8px 0 var(--cream-dark),0 16px 40px #0003;cursor:pointer}
+  #dlgName{position:absolute;top:-20px;left:40px;padding:7px 22px;border-radius:999px;color:#fff;font-size:19px;transform:rotate(-3deg);box-shadow:0 4px 0 #0002}
+  #dlgText{font-size:22px;line-height:1.6;min-height:72px;white-space:pre-wrap;word-break:keep-all}
+  #dlgNext{position:absolute;right:38px;bottom:14px;color:#f2a641;font-size:20px;animation:blink .8s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  #dlgChoices{display:grid;gap:10px;margin-top:16px}
+  #dlgChoices button{font-family:var(--font);font-size:18px;color:var(--ink);text-align:left;background:#fff;border:3px solid #efe1bd;border-radius:18px;padding:11px 16px;cursor:pointer;transition:transform .1s,border-color .1s}
+  #dlgChoices button:hover:not(:disabled){border-color:#f2a641;transform:translateX(4px)}
+  #dlgChoices button b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f2a641;color:#fff;margin-right:10px;font-weight:400}
+  #dlgChoices button.correct{border-color:var(--green);background:#e9f8e4}
+  #dlgChoices button.wrong{border-color:var(--red);background:#fde9e6}
+  #dlgChoices button:disabled{cursor:default}
+
+  /* 시작 화면 · 완료 화면 */
+  .overlay{position:fixed;inset:0;display:grid;place-items:center;background:#7cc6e8cc;padding:16px;z-index:10}
+  .card{background:var(--cream);border-radius:36px;padding:36px 40px;max-width:520px;width:100%;text-align:center;box-shadow:0 10px 0 var(--cream-dark),0 24px 60px #0003}
+  .card h1{margin:0 0 6px;font-size:34px;font-weight:400;color:#3f8f3d}
+  .card p{margin:6px 0;font-size:17px;color:var(--ink-soft);line-height:1.6}
+  .card ul{text-align:left;margin:18px auto;padding:14px 20px;background:#fff;border-radius:18px;font-size:15px;line-height:1.9;list-style:none;max-width:380px}
+  .big-btn{font-family:var(--font);font-size:22px;color:#fff;background:var(--green);border:0;border-radius:999px;padding:14px 40px;box-shadow:0 6px 0 var(--green-dark);cursor:pointer;margin-top:8px}
+  #pwInput{display:block;width:100%;max-width:300px;margin:4px auto 6px;font-family:var(--font);font-size:18px;text-align:center;padding:12px 16px;border:3px solid var(--cream-dark);border-radius:999px;background:#fff;color:var(--ink);outline:none}
+  #pwInput:focus{border-color:var(--green)}
+  #pwMsg{color:#e86a5c!important;font-size:15px!important}
+  .big-btn:disabled{opacity:.6;cursor:wait}
+  .big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--green-dark)}
+
+  #toast{position:fixed;top:22px;left:50%;transform:translateX(-50%);background:var(--yellow);color:var(--ink);border-radius:999px;padding:10px 24px;font-size:18px;box-shadow:0 6px 18px #0003;z-index:5}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud" class="hidden">
+  <h2>🏝️ 온보딩 진행</h2>
+  <ul id="questList"></ul>
+  <div class="points">⭐ <b id="points">0</b> <span id="rewardName"></span></div>
+</div>
+
+<div id="soundBar" class="hidden">
+  <button id="bgmBtn" class="pill" type="button">🎵 배경음 켜짐</button>
+  <button id="sfxBtn" class="pill" type="button">🔊 효과음 켜짐</button>
+</div>
+
+<div id="help" class="hidden"></div>
+<div id="prompt" class="hidden"></div>
+
+<div id="dialog" class="hidden">
+  <div id="dlgName"></div>
+  <div id="dlgText"></div>
+  <div id="dlgChoices"></div>
+  <div id="dlgNext">▼</div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<div id="startScreen" class="overlay">
+  <div class="card">
+    <h1 id="startTitle">세일즈 온보딩 아일랜드</h1>
+    <p id="startSub"></p>
+    <ul>
+      <li>🚶 <b>WASD / 방향키</b> 이동, <b>Shift</b> 달리기</li>
+      <li id="mouseHelp">🖱️ <b>마우스 드래그</b> 시점 돌리기, <b>휠</b> 확대·축소</li>
+      <li>💬 선배 가까이에서 <b>E / 스페이스</b> 대화</li>
+      <li>🔢 퀴즈는 클릭하거나 <b>숫자 1~4</b></li>
+    </ul>
+    <form id="pwForm" onsubmit="return false">
+      <input id="pwInput" type="password" placeholder="교육 비밀번호" autocomplete="current-password" aria-label="교육 비밀번호">
+      <p id="pwMsg" class="hidden"></p>
+      <button id="startBtn" class="big-btn" type="submit">섬으로 출발! 🌴</button>
+    </form>
+    <p id="loadError" class="hidden" style="color:#e86a5c"></p>
+  </div>
+</div>
+
+<div id="finishScreen" class="overlay hidden">
+  <div class="card">
+    <h1>🎉 교육 완료!</h1>
+    <p>세 분의 선배를 모두 만나고 퀴즈를 통과했어요.</p>
+    <p style="font-size:22px;color:var(--ink)">획득 ⭐ <b id="finishPoints">0</b></p>
+    <button id="finishBtn" class="big-btn" type="button">섬 계속 둘러보기</button>
+  </div>
+</div>
+
+<!-- 3D 엔진 (Three.js r128). 인터넷이 필요합니다. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- .glb 3D 모델 불러오기용 (없어도 기본 도형 캐릭터로 동작) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<!-- 비밀번호로 잠근 교육 문제 (퀴즈잠금.bat으로 만듭니다. 없으면 연습 문제로 진행) -->
+<script src="quizzes.lock.js"></script>
+
+<script>
+/* =====================================================================
+   ★ 설정 영역 ★  — 개발자가 아니어도 여기만 고치면 됩니다.
+   - 글자는 '작은따옴표' 안에서만 바꿔 주세요.
+   - 색상은 '#' 으로 시작하는 6자리 색상 코드입니다. (예: '#ff9f6b')
+   - 교육 퀴즈는 quizzes.json에서 수정하고 「퀴즈잠금.bat」으로 잠급니다. 아래 quiz는 잠금 파일이 없을 때의 예비 문제입니다.
+   ===================================================================== */
+
+// ── 게임 기본 설정 ──
+const SETTINGS = {
+  title: '세일즈 온보딩 아일랜드',                  // 시작 화면 제목
+  subtitle: '섬에 사는 선배 3명을 만나 상담 퀴즈를 풀어보세요!', // 시작 화면 설명
+  rewardName: '교육 포인트',                        // 보상 이름
+  rewardPerQuiz: 100,                               // 퀴즈 1개 맞힐 때 받는 포인트
+  playerSpeed: 6,                                   // 걷기 속도 (숫자가 클수록 빠름)
+  runMultiplier: 1.7,                               // Shift 달리기 배율
+  talkDistance: 3.2,                                // 이 거리 안에 들어가야 대화 가능
+  typeSpeed: 45,                                    // 대화 글자 출력 간격 (밀리초, 작을수록 빠름)
+  islandRadius: 30,                                 // 섬 크기
+  treeCount: 46,                                    // 나무 개수
+  flowerCount: 70,                                  // 꽃 개수
+  cameraMode: 'free',       // 시점: 'free' = 마우스로 돌리는 3D 자유 시점(기본) / 'fixed' = 비스듬히 내려다보는 2.5D 고정 시점
+  cameraAngle: 50,          // 고정 시점에서 내려다보는 각도(도). 숫자가 클수록 위에서 내려다봄 (30~70 추천)
+  cameraDistance: 26,       // 고정 시점 카메라 거리. 숫자가 클수록 멀리서 넓게 보임
+  shadowMode: 'simple',     // 그림자: 'simple' = 발밑 동그란 그림자(가벼움, 추천) / 'real' = 실제 햇빛 그림자(무거움)
+};
+
+// ── 섬 색상 ──
+const COLORS = {
+  sky: '#9fd9f2',        // 하늘
+  grass: '#8fd06b',      // 잔디
+  grassSide: '#6aa84f',  // 섬 옆면
+  sand: '#f3dfa2',       // 모래사장
+  water: '#4fbfdf',      // 바다
+  path: '#ecd59f',       // 길
+  blob: '#5e9c44',       // 나무·집 아래 동그란 그림자 색 (잔디보다 조금 진하게)
+  trunk: '#9a6a43',      // 나무 기둥
+  leaves: ['#5cb85c', '#6cc46a', '#4fa94f'],          // 나뭇잎 (여러 개 중 무작위)
+  flowers: ['#ff8fa3', '#ffd45c', '#ffffff', '#b59cff', '#ff9f6b'], // 꽃 색
+};
+
+// ── 소리 설정 ──
+const SOUND = {
+  bgmOnAtStart: true,    // 시작할 때 배경음 켜기 (true = 켜기, false = 끄기)
+  bgmVolume: 0.16,       // 배경음 크기 (0 ~ 1)
+  sfxVolume: 0.5,        // 효과음 크기 (0 ~ 1)
+  bgmTempo: 96,          // 배경음 빠르기 (BPM)
+};
+
+// ── 플레이어(나) 캐릭터 ──
+const PLAYER = {
+  skin: '#ffdcbc',       // 피부색
+  hair: '#6b4a2f',       // 머리색
+  shirt: '#5aa9e6',      // 옷 색
+  pants: '#4a5a7a',      // 바지 색
+  model: '',             // .glb 모델 파일 경로 (예: 'models/player.glb'). 비워두면 기본 캐릭터
+  modelScale: 1,         // .glb 모델 크기 배율
+};
+
+// ── 교육 NPC (선배) ──
+// species: 'bear'(곰) / 'rabbit'(토끼) / 'duck'(오리) / 'human'(사람) 중 선택
+// position: [가로, 0, 세로] — 섬 중앙이 [0,0,0]
+// voicePitch: 말소리 높이 (숫자가 클수록 높은 목소리)
+// 퀴즈 수정·추가는 같은 폴더의 quizzes.json에서 합니다.
+// 아래 quiz는 JSON을 읽지 못할 때 사용할 기존 문제이므로 남겨둡니다.
+// answer: 정답 번호 (첫 번째 보기가 0, 두 번째가 1 ...)
+const NPCS = [
+  {
+    id: 'product',
+    name: '곰돌 선배', role: '상품 안내', species: 'bear',
+    skin: '#c98d5a', accent: '#f4e1c8', shirt: '#ff9f6b', houseColor: '#ffb38a', roofColor: '#d9644f',
+    position: [-12, 0, -8], voicePitch: 210, model: '', modelScale: 1,
+    lines: [
+      '어서 와요! 저는 상품 안내를 맡고 있는 곰돌 선배예요.',
+      '상담의 시작은 상품 설명이 아니라, 고객의 이야기를 듣는 거예요.',
+      '고객이 무엇을 원하는지 알면 딱 맞는 상품을 자신 있게 권할 수 있죠.',
+      '그럼 간단한 퀴즈 하나 풀어볼까요?',
+    ],
+    quiz: {
+      question: '고객이 "이 상품 저한테 맞을까요?"라고 물었어요. 가장 먼저 해야 할 일은?',
+      choices: [
+        '가장 인기 있는 상품부터 바로 추천한다',
+        '고객의 사용 목적과 현재 상황을 먼저 여쭤본다',
+        '진행 중인 할인 이벤트를 먼저 안내한다',
+        '상품 설명서 링크를 보내고 마무리한다',
+      ],
+      answer: 1,
+      hint: '고객이 왜 이 상품을 찾았는지부터 생각해 보세요.',
+      explain: '고객의 목적과 상황을 먼저 파악해야 맞춤 상품을 제안할 수 있어요.',
+    },
+    afterLines: ['니즈 파악, 잊지 않았죠? 다른 선배들도 만나보세요!'],
+  },
+  {
+    id: 'payment',
+    name: '토토 매니저', role: '결제·할부', species: 'rabbit',
+    skin: '#f7f1ea', accent: '#ffc2cf', shirt: '#7fc8a9', houseColor: '#bfe6d2', roofColor: '#4c9a7a',
+    position: [13, 0, -6], voicePitch: 430, model: '', modelScale: 1,
+    lines: [
+      '안녕하세요! 결제와 할부를 알려드릴 토토 매니저예요.',
+      '할부 안내는 고객이 나중에 놀라지 않도록 정확하게 하는 게 핵심이에요.',
+      '월 납입금만 말하면 오해가 생길 수 있거든요.',
+      '자, 문제 나갑니다!',
+    ],
+    quiz: {
+      question: '할부 결제를 안내할 때 반드시 함께 알려야 하는 것은?',
+      choices: [
+        '월 납입금만 알려주면 충분하다',
+        '총 결제금액, 할부 기간, 수수료(이자)',
+        '첫 달 결제 금액만',
+        '고객이 물어볼 때만 알려준다',
+      ],
+      answer: 1,
+      hint: '고객이 결국 얼마를, 얼마 동안 내는지 떠올려 보세요.',
+      explain: '총 금액·기간·수수료를 함께 안내해야 고객이 정확히 이해하고 결정할 수 있어요.',
+    },
+    afterLines: ['정확한 안내가 신뢰를 만들어요. 화이팅!'],
+  },
+  {
+    id: 'retention',
+    name: '덕희 팀장', role: '거절·해지 방어', species: 'duck',
+    skin: '#fff3c4', accent: '#ffa94d', shirt: '#9b8cff', houseColor: '#d9d2ff', roofColor: '#6f5fd6',
+    position: [1, 0, 14], voicePitch: 320, model: '', modelScale: 1,
+    lines: [
+      '반가워요, 해지 상담을 맡고 있는 덕희 팀장이에요.',
+      '해지를 원하는 고객도 우리 고객이에요. 먼저 마음을 들어주는 게 중요해요.',
+      '이유를 알면 도움이 되는 대안을 드릴 수 있고, 그래도 원하시면 절차를 정확히 안내해요.',
+      '마지막 퀴즈예요. 준비됐죠?',
+    ],
+    quiz: {
+      question: '고객이 "해지하고 싶어요"라고 말했어요. 가장 바람직한 첫 대응은?',
+      choices: [
+        '해지는 어렵다고 먼저 말한다',
+        '바로 다른 부서로 연결한다',
+        '불편했던 점에 공감하며 해지 이유를 여쭤본다',
+        '아무것도 묻지 않고 즉시 해지 처리한다',
+      ],
+      answer: 2,
+      hint: '고객의 마음을 먼저 들어주는 말이 무엇일지 생각해 보세요.',
+      explain: '공감하며 이유를 확인해야 맞는 대안을 드릴 수 있어요. 고객이 원하면 해지 절차도 정확히 안내해요.',
+    },
+    afterLines: ['공감이 먼저! 오늘 정말 잘했어요.'],
+  },
+];
+
+// ── 카테고리별 외부 퀴즈 ──
+// quizzes.json의 각 카테고리 배열에 문제를 순서대로 추가한 뒤 「퀴즈잠금.bat」을 실행하세요.
+// 보기 2~4개, 정답 번호 answer, 힌트 hint, 정답 설명 explain이 필요합니다.
+// NPC의 표시 이름·대사와는 별개로 아래 카테고리 이름으로 연결합니다.
+const QUIZ_CATEGORIES = { product: '상품안내', payment: '결제·할부', retention: '거절·해지 방어' };
+let quizBank = Object.fromEntries(NPCS.map(n => [n.id, [n.quiz]]));
+
+function validQuiz(q) {
+  const text = value => typeof value === 'string' && value.trim().length > 0;
+  return q && text(q.question) && Array.isArray(q.choices) &&
+    q.choices.length >= 2 && q.choices.length <= 4 && q.choices.every(text) &&
+    Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length &&
+    text(q.hint) && text(q.explain);
+}
+
+// 풀린 퀴즈 데이터를 카테고리별로 검사해서 적용합니다.
+// 잘못된 카테고리는 그 카테고리만 위의 예비 문제로 진행합니다.
+function applyQuizData(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid quiz categories');
+  const next = {};
+  NPCS.forEach(n => {
+    const questions = data[QUIZ_CATEGORIES[n.id]];
+    const valid = Array.isArray(questions) && questions.length > 0 && questions.every(validQuiz);
+    next[n.id] = valid ? questions : [n.quiz];
+    if (!valid) console.warn('기존 퀴즈 사용: ' + QUIZ_CATEGORIES[n.id]);
+  });
+  quizBank = next;
+}
+
+// ── 비밀번호 잠금 ──
+// 실제 교육 문제는 quizzes.lock.js 안에 비밀번호로 암호화되어 있습니다.
+// (원본 quizzes.json은 인터넷에 올리지 않습니다. 수정 방법은 「퀴즈 편집 안내.md」 참고)
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decryptQuizLock(lock, password) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(lock.salt), iterations: lock.iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(lock.iv) }, key, b64(lock.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+// 결과: 'ok' = 풀림, 'wrong' = 비밀번호 틀림, 'missing' = 잠금 파일 없음(예비 문제로 진행)
+async function unlockQuizzes(password) {
+  const lock = window.QUIZ_LOCK;
+  if (!lock || !window.crypto || !crypto.subtle) return 'missing';
+  let data;
+  try { data = await decryptQuizLock(lock, password); } catch (e) { return 'wrong'; }
+  try { applyQuizData(data); } catch (e) { console.warn('잠금 파일 형식 오류, 예비 문제로 진행합니다.', e); }
+  return 'ok';
+}
+
+// ── 섬 가운데 안내판 문구 ──
+const SIGN = { title: '세일즈 온보딩 아일랜드', sub: '선배 3명을 만나 퀴즈를 풀어보세요!' };
+
+/* =====================================================================
+   ▲ 설정 영역 끝 ▲  — 아래부터는 프로그램 코드입니다.
+   ===================================================================== */
+
+const $ = id => document.getElementById(id);
+
+// 3D 엔진을 못 불러오면 안내만 보여주고 멈추지 않게 처리
+function showLoadError(msg) {
+  const el = $('loadError'); el.textContent = msg; el.classList.remove('hidden');
+  $('startBtn').disabled = true; $('startBtn').style.opacity = .5;
+}
+
+/* ───────────── 소리 (Web Audio API 합성음, 외부 파일 없음) ───────────── */
+const Sound = {
+  ctx: null, master: null, sfx: null, bgm: null, noise: null,
+  bgmOn: SOUND.bgmOnAtStart, sfxOn: true, bgmTimer: null, step: 0, nextTime: 0,
+
+  init() {
+    if (this.ctx) return;
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+      this.sfx = this.ctx.createGain(); this.sfx.gain.value = SOUND.sfxVolume; this.sfx.connect(this.master);
+      this.bgm = this.ctx.createGain(); this.bgm.gain.value = SOUND.bgmVolume; this.bgm.connect(this.master);
+      // 발자국용 잡음 소리 미리 만들기
+      const len = this.ctx.sampleRate * 0.15;
+      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { console.warn('소리를 사용할 수 없어 무음으로 진행합니다.', e); this.ctx = null; }
+  },
+  ok() { return this.ctx && this.sfxOn; },
+
+  // 짧은 음 하나 재생 (공통)
+  tone(freq, start, dur, type, vol, dest, glide) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, start);
+    if (glide) o.frequency.exponentialRampToValueAtTime(freq * glide, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(dest); o.start(start); o.stop(start + dur + 0.02);
+  },
+
+  // 대화 말소리 '삐비빅' — NPC마다 다른 음높이 + 글자마다 살짝 다른 높이
+  blip(pitch) {
+    if (!this.ok()) return;
+    const c = this.ctx, t = c.currentTime;
+    const f = pitch * (0.85 + Math.random() * 0.4);
+    const o = c.createOscillator(), g = c.createGain(), bp = c.createBiquadFilter();
+    o.type = 'square'; o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * (Math.random() < .5 ? 1.25 : 0.8), t + 0.06);
+    bp.type = 'bandpass'; bp.frequency.value = f * 2.2; bp.Q.value = 1.2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(bp); bp.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + 0.09);
+  },
+
+  // 발자국 (잔디는 낮게, 모래는 사각사각 높게)
+  footstep(onSand) {
+    if (!this.ok()) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = (onSand ? 2200 : 900) * (0.9 + Math.random() * 0.2); f.Q.value = 1.4;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(onSand ? 0.25 : 0.35, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t); s.stop(t + 0.12);
+  },
+
+  // 정답 팡파레
+  fanfare() {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime, n = [523.25, 659.25, 783.99, 1046.5];
+    n.forEach((f, i) => { this.tone(f, t + i * 0.11, 0.18, 'square', 0.12, this.sfx); this.tone(f, t + i * 0.11, 0.2, 'triangle', 0.2, this.sfx); });
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => this.tone(f, t + 0.48, 0.7, 'triangle', 0.14, this.sfx));
+  },
+
+  // 오답 부저음
+  buzzer() {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime;
+    this.tone(196, t, 0.22, 'sawtooth', 0.12, this.sfx, 0.94);
+    this.tone(147, t + 0.22, 0.38, 'sawtooth', 0.12, this.sfx, 0.9);
+  },
+
+  // 버튼 누를 때 '톡'
+  pop() { if (this.ok()) this.tone(880, this.ctx.currentTime, 0.06, 'sine', 0.2, this.sfx, 1.5); },
+
+  // 배경음: 직접 만든 잔잔한 멜로디 반복 (외부 음원 없음)
+  // 숫자는 음 높이(MIDI 번호), 0은 쉼표
+  melody: [76,0,79,0,81,79,76,0, 74,0,76,0,72,0,0,0, 76,0,79,0,84,81,79,0, 81,0,79,76,74,0,0,0],
+  bass: [48, 45, 41, 43],
+  midi(n) { return 440 * Math.pow(2, (n - 69) / 12); },
+  startBgm() {
+    if (!this.ctx || this.bgmTimer) return;
+    this.step = 0; this.nextTime = this.ctx.currentTime + 0.1;
+    const stepDur = 60 / SOUND.bgmTempo / 2;
+    this.bgmTimer = setInterval(() => {
+      while (this.nextTime < this.ctx.currentTime + 0.25) {
+        const s = this.step, t = this.nextTime, m = this.melody[s];
+        if (m) { this.tone(this.midi(m), t, stepDur * 1.6, 'triangle', 0.5, this.bgm); this.tone(this.midi(m + 12), t, 0.08, 'sine', 0.12, this.bgm); }
+        if (s % 4 === 0) { const root = this.bass[Math.floor(s / 8)]; this.tone(this.midi(s % 8 === 0 ? root : root + 7), t, stepDur * 3.5, 'sine', 0.45, this.bgm); }
+        if (s % 2 === 1) this.tone(4000, t, 0.03, 'square', 0.02, this.bgm); // 가벼운 박자 소리
+        this.nextTime += stepDur; this.step = (s + 1) % this.melody.length;
+      }
+    }, 60);
+  },
+  stopBgm() { clearInterval(this.bgmTimer); this.bgmTimer = null; },
+  toggleBgm() { this.bgmOn = !this.bgmOn; this.bgmOn ? this.startBgm() : this.stopBgm(); updateSoundButtons(); },
+  toggleSfx() { this.sfxOn = !this.sfxOn; updateSoundButtons(); this.pop(); },
+};
+
+function updateSoundButtons() {
+  $('bgmBtn').textContent = Sound.bgmOn ? '🎵 배경음 켜짐' : '🎵 배경음 꺼짐';
+  $('bgmBtn').classList.toggle('off', !Sound.bgmOn);
+  $('sfxBtn').textContent = Sound.sfxOn ? '🔊 효과음 켜짐' : '🔈 효과음 꺼짐';
+  $('sfxBtn').classList.toggle('off', !Sound.sfxOn);
+}
+
+/* ───────────── 3D 공통 도구 ───────────── */
+let scene, camera, renderer, clock, gradientMap;
+const colliders = [];          // 부딪히는 물체 {x, z, r}
+const animated = [];           // 매 프레임 움직이는 장식
+const labels = [];             // 이름표 (글꼴 로딩 후 다시 그리기)
+
+// 랜덤이지만 매번 같은 배치가 나오도록 고정된 난수
+let seed = 20261130;
+function rand() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+
+// 같은 색은 재질을 하나만 만들어 같이 씁니다 (속도 향상)
+const toonCache = {};
+function toon(color, extra) {
+  if (extra) return new THREE.MeshToonMaterial(Object.assign({ color, gradientMap }, extra));
+  return toonCache[color] || (toonCache[color] = new THREE.MeshToonMaterial({ color, gradientMap }));
+}
+
+// 움직이지 않는 장식(나무·꽃·집·길 등)을 색깔별로 한 덩어리로 합칩니다.
+// 수백 개의 물체를 따로 그리지 않아서 렉이 크게 줄어듭니다.
+const FIXED_CAM = SETTINGS.cameraMode !== 'free';
+const REAL_SHADOW = SETTINGS.shadowMode === 'real';
+// 가벼운 그림자 모드: 나무·집·바위 아래에 진한 잔디색 원을 깔아 그림자처럼 보이게 함
+function groundBlob(x, z, r) {
+  if (REAL_SHADOW) return;
+  const b = mesh(new THREE.CylinderGeometry(r, r, 0.02, 20), toon(COLORS.blob), x, 0.02, z); b.castShadow = false; staticRoot.add(b);
+}
+
+let staticRoot;
+function mergeStatic(root) {
+  root.updateMatrixWorld(true);
+  const groups = new Map(), keep = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    if (Array.isArray(o.material) || o.material.map || !o.material.isMeshToonMaterial) keep.push(o);
+    else { if (!groups.has(o.material)) groups.set(o.material, []); groups.get(o.material).push(o); }
+  });
+  groups.forEach((list, mat) => {
+    const pos = [], nor = [], idx = []; let off = 0;
+    list.forEach(o => {
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), p = g.attributes.position.array, n = g.attributes.normal.array;
+      for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+      if (g.index) for (const i of g.index.array) idx.push(i + off); else for (let i = 0; i < p.length / 3; i++) idx.push(i + off);
+      off += p.length / 3; g.dispose(); o.geometry.dispose();
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setIndex(idx); geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; scene.add(m);
+  });
+  // 그림이 붙은 안내판처럼 합칠 수 없는 것은 그대로 옮겨 둡니다
+  keep.forEach(o => { o.matrixWorld.decompose(o.position, o.quaternion, o.scale); scene.add(o); });
+  scene.remove(root);
+}
+function mesh(geo, mat, x, y, z) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0);
+  m.castShadow = true; m.receiveShadow = true; return m;
+}
+
+// 둥근 네모 그리기 (이름표용)
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+// 머리 위 3D 이름표
+function makeLabel(name, sub, color) {
+  const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 170;
+  const tex = new THREE.CanvasTexture(canvas);
+  const draw = () => {
+    const c = canvas.getContext('2d'); c.clearRect(0, 0, 512, 170);
+    c.fillStyle = '#00000022'; roundRect(c, 20, 18, 472, 136, 60); c.fill();
+    c.fillStyle = '#fff8e7'; roundRect(c, 16, 8, 472, 136, 60); c.fill();
+    c.fillStyle = color; roundRect(c, 16, 8, 472, 136, 60); c.lineWidth = 8; c.strokeStyle = color; c.stroke();
+    c.textAlign = 'center'; c.fillStyle = '#5b4636';
+    c.font = "56px Jua, 'Malgun Gothic', sans-serif"; c.fillText(name, 252, 78);
+    c.fillStyle = '#8a7462'; c.font = "34px Jua, 'Malgun Gothic', sans-serif"; c.fillText(sub, 252, 124);
+    tex.needsUpdate = true;
+  };
+  draw(); labels.push(draw);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sp.scale.set(3.2, 1.06, 1); return sp;
+}
+
+// 머리 위 퀘스트 표시 (! → ✓)
+function makeMarker() {
+  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;
+  const tex = new THREE.CanvasTexture(canvas);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sp.scale.set(0.9, 0.9, 1);
+  sp.userData.set = done => {
+    const c = canvas.getContext('2d'); c.clearRect(0, 0, 128, 128);
+    c.fillStyle = done ? '#5fb35a' : '#ffd45c'; c.beginPath(); c.arc(64, 64, 56, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 8; c.strokeStyle = '#fff'; c.stroke();
+    c.fillStyle = done ? '#fff' : '#5b4636'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = "bold 78px 'Malgun Gothic', sans-serif"; c.fillText(done ? '✓' : '!', 64, 68);
+    tex.needsUpdate = true;
+  };
+  sp.userData.set(false); return sp;
+}
+
+/* ───────────── 캐릭터 만들기 (교체 가능한 모듈) ───────────── */
+// 기본 도형으로 SD(큰 머리) 캐릭터를 만듭니다.
+function buildCharacter(o) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const skin = toon(o.skin), shirt = toon(o.shirt), pants = toon(o.pants || '#5b6b8c');
+  const black = toon('#3a2e27'), white = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+
+  // 다리 (엉덩이를 기준으로 흔들리도록 피벗 사용)
+  const legGeo = new THREE.CylinderGeometry(0.13, 0.15, 0.42, 12);
+  const mkLeg = x => { const p = new THREE.Group(); p.position.set(x, 0.46, 0); const l = mesh(legGeo, pants, 0, -0.2, 0); const foot = mesh(new THREE.SphereGeometry(0.16, 12, 10), toon('#6b4a3a'), 0, -0.4, 0.05); foot.scale.set(1, 0.6, 1.3); p.add(l, foot); body.add(p); return p; };
+  const legL = mkLeg(-0.17), legR = mkLeg(0.17);
+
+  // 몸통
+  const torso = mesh(new THREE.CylinderGeometry(0.3, 0.42, 0.58, 16), shirt, 0, 0.74, 0); body.add(torso);
+
+  // 팔
+  const armGeo = new THREE.CylinderGeometry(0.085, 0.095, 0.42, 10);
+  const mkArm = s => { const p = new THREE.Group(); p.position.set(s * 0.38, 0.98, 0); p.rotation.z = s * 0.25; const a = mesh(armGeo, shirt, 0, -0.2, 0); const h = mesh(new THREE.SphereGeometry(0.11, 10, 8), skin, 0, -0.43, 0); p.add(a, h); body.add(p); return p; };
+  const armL = mkArm(-1), armR = mkArm(1);
+
+  // 머리
+  const head = new THREE.Group(); head.position.set(0, 1.58, 0); body.add(head);
+  const skull = mesh(new THREE.SphereGeometry(0.62, 28, 22), skin); skull.scale.set(1, 0.92, 0.95); head.add(skull);
+  // 눈 (반짝이 포함)
+  [-1, 1].forEach(s => {
+    const e = mesh(new THREE.SphereGeometry(0.085, 12, 10), black, s * 0.2, 0.04, 0.55); e.scale.set(1, 1.25, 0.5); head.add(e);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), white); hl.position.set(s * 0.2 + 0.025, 0.09, 0.6); head.add(hl);
+    const ck = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), toon('#ff9fb0')); ck.position.set(s * 0.36, -0.13, 0.46); ck.scale.set(1, 0.6, 0.4); head.add(ck);
+  });
+
+  if (o.species === 'bear') {
+    [-1, 1].forEach(s => { const ear = mesh(new THREE.SphereGeometry(0.2, 14, 12), skin, s * 0.42, 0.44, -0.02); const inner = mesh(new THREE.SphereGeometry(0.11, 10, 8), toon(o.accent), s * 0.42, 0.44, 0.1); inner.scale.z = 0.5; head.add(ear, inner); });
+    const muzzle = mesh(new THREE.SphereGeometry(0.22, 14, 12), toon(o.accent), 0, -0.16, 0.5); muzzle.scale.set(1.15, 0.85, 0.6); head.add(muzzle);
+    head.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), black, 0, -0.08, 0.64));
+  } else if (o.species === 'rabbit') {
+    [-1, 1].forEach(s => { const ear = mesh(new THREE.SphereGeometry(0.5, 16, 12), skin, s * 0.2, 0.86, -0.05); ear.scale.set(0.26, 1, 0.2); ear.rotation.z = -s * 0.15; const inner = mesh(new THREE.SphereGeometry(0.5, 14, 10), toon(o.accent), s * 0.2, 0.86, 0.01); inner.scale.set(0.14, 0.8, 0.12); inner.rotation.z = -s * 0.15; head.add(ear, inner); });
+    head.add(mesh(new THREE.SphereGeometry(0.06, 10, 8), toon('#ff8fa3'), 0, -0.1, 0.6));
+  } else if (o.species === 'duck') {
+    const beak = mesh(new THREE.SphereGeometry(0.26, 16, 10), toon(o.accent), 0, -0.14, 0.56); beak.scale.set(1.1, 0.38, 0.75); head.add(beak);
+    const tuft = mesh(new THREE.ConeGeometry(0.1, 0.32, 8), skin, 0, 0.66, 0); tuft.rotation.z = 0.3; head.add(tuft);
+  } else {
+    // 사람: 머리카락
+    const hair = mesh(new THREE.SphereGeometry(0.66, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), toon(o.hair || '#6b4a2f'), 0, 0.03, -0.04); hair.scale.set(1, 0.95, 0.98); head.add(hair);
+    const bang = mesh(new THREE.SphereGeometry(0.3, 14, 10), toon(o.hair || '#6b4a2f'), 0.12, 0.36, 0.38); bang.scale.set(1.4, 0.55, 0.6); head.add(bang);
+  }
+  if (!REAL_SHADOW) { // 발밑 동그란 그림자
+    const b = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.18, depthWrite: false }));
+    b.rotation.x = -Math.PI / 2; b.position.y = 0.04; root.add(b);
+  }
+  return { root, body, parts: { legL, legR, armL, armR, head } };
+}
+
+// .glb 모델이 지정되어 있으면 불러와서 기본 캐릭터와 교체합니다.
+// 불러오기에 실패하면 기본 도형 캐릭터를 그대로 사용합니다 (게임은 멈추지 않음).
+function loadModelOrFallback(character, url, scale) {
+  if (!url) return;
+  if (!THREE.GLTFLoader) { console.warn('GLTFLoader 없음 — 기본 캐릭터 사용'); return; }
+  new THREE.GLTFLoader().load(url, gltf => {
+    const m = gltf.scene; m.scale.setScalar(scale || 1);
+    m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+    character.body.visible = false; character.root.add(m); character.model = m;
+  }, undefined, err => console.warn('모델을 불러오지 못해 기본 캐릭터를 사용합니다:', url, err));
+}
+
+/* ───────────── 섬 만들기 (건물·자연물도 함수로 분리) ───────────── */
+function buildIsland() {
+  const R = SETTINGS.islandRadius;
+  // 바다
+  const waterGeo = new THREE.PlaneGeometry(260, 260, 40, 40);
+  const water = new THREE.Mesh(waterGeo, new THREE.MeshPhongMaterial({ color: COLORS.water, flatShading: true, shininess: 80, transparent: true, opacity: 0.92 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = -0.75; water.receiveShadow = true; scene.add(water);
+  const base = waterGeo.attributes.position.array.slice();
+  animated.push(t => {
+    const p = waterGeo.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) p[i + 2] = Math.sin(base[i] * 0.15 + t) * 0.12 + Math.cos(base[i + 1] * 0.12 + t * 0.8) * 0.1;
+    waterGeo.attributes.position.needsUpdate = true;
+  });
+  // 모래사장, 잔디
+  staticRoot.add(mesh(new THREE.CylinderGeometry(R + 5, R + 7, 2.4, 64), toon(COLORS.sand), 0, -1.5, 0));
+  const grass = mesh(new THREE.CylinderGeometry(R, R + 0.6, 3, 64), [toon(COLORS.grassSide), toon(COLORS.grass), toon(COLORS.grass)], 0, -1.5, 0);
+  scene.add(grass);
+  // 파도 거품
+  const foam = new THREE.Mesh(new THREE.TorusGeometry(R + 6.2, 0.25, 6, 80), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7 }));
+  foam.rotation.x = Math.PI / 2; foam.position.y = -0.6; scene.add(foam);
+  animated.push(t => { foam.scale.setScalar(1 + Math.sin(t * 1.2) * 0.008); foam.material.opacity = 0.5 + Math.sin(t * 1.2) * 0.2; });
+}
+
+function buildPath(from, to) {
+  const dx = to[0] - from[0], dz = to[2] - from[2], len = Math.hypot(dx, dz), n = Math.floor(len / 1.3);
+  const mat = toon(COLORS.path);
+  for (let i = 1; i < n; i++) {
+    const s = mesh(new THREE.CylinderGeometry(0.75 + rand() * 0.2, 0.8, 0.06, 14), mat, from[0] + dx * i / n + (rand() - .5) * .3, 0.03, from[2] + dz * i / n + (rand() - .5) * .3);
+    staticRoot.add(s);
+  }
+}
+
+function buildTree(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const h = 1.6 + rand() * 0.8;
+  g.add(mesh(new THREE.CylinderGeometry(0.2, 0.3, h, 8), toon(COLORS.trunk), 0, h / 2, 0));
+  const top = new THREE.Group(); top.position.y = h; g.add(top);
+  const leaf = toon(COLORS.leaves[Math.floor(rand() * COLORS.leaves.length)]);
+  [[0, 0.5, 0, 1.25], [0.6, 0.2, 0.3, 0.85], [-0.55, 0.25, -0.2, 0.9], [0.05, 1.25, 0.05, 0.85]].forEach(([a, b, c, r]) => top.add(mesh(new THREE.SphereGeometry(r, 14, 12), leaf, a, b, c)));
+  if (rand() < 0.4) for (let i = 0; i < 3; i++) { const a = rand() * Math.PI * 2; top.add(mesh(new THREE.SphereGeometry(0.14, 8, 6), toon('#ff6b5c'), Math.cos(a) * 1.15, 0.3 + rand() * 0.5, Math.sin(a) * 1.15)); }
+  groundBlob(x, z, 1.35); staticRoot.add(g); colliders.push({ x, z, r: 0.8 });
+}
+
+function buildFlower(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 5), toon('#4f9a45'), 0, 0.17, 0));
+  const petal = toon(COLORS.flowers[Math.floor(rand() * COLORS.flowers.length)]);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(0.09, 8, 6), petal, Math.cos(a) * 0.11, 0.38, Math.sin(a) * 0.11)); }
+  g.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), toon('#ffd45c'), 0, 0.4, 0));
+  staticRoot.add(g);
+}
+
+function buildRock(x, z) {
+  const r = mesh(new THREE.DodecahedronGeometry(0.5 + rand() * 0.4, 0), toon('#b8b2a7'), x, 0.2, z);
+  r.rotation.set(rand(), rand(), rand()); r.scale.y = 0.7; staticRoot.add(r); groundBlob(x, z, 0.75); colliders.push({ x, z, r: 0.7 });
+}
+
+function buildHouse(x, z, faceAngle, wallColor, roofColor) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = faceAngle;
+  g.add(mesh(new THREE.BoxGeometry(3.6, 2.4, 3.2), toon(wallColor), 0, 1.2, 0));
+  const roof = mesh(new THREE.ConeGeometry(3.3, 1.8, 4), toon(roofColor), 0, 3.3, 0); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.95; g.add(roof);
+  g.add(mesh(new THREE.BoxGeometry(0.9, 1.5, 0.12), toon('#8a5a3b'), 0, 0.75, 1.62));
+  g.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), toon('#ffd45c'), 0.3, 0.75, 1.7));
+  [-1.15, 1.15].forEach(wx => { g.add(mesh(new THREE.BoxGeometry(0.7, 0.7, 0.1), toon('#cfefff'), wx, 1.4, 1.62)); g.add(mesh(new THREE.BoxGeometry(0.85, 0.1, 0.18), toon('#ffffff'), wx, 1.02, 1.66)); });
+  g.add(mesh(new THREE.BoxGeometry(0.5, 0.9, 0.5), toon('#d9cfc3'), 1.1, 3.7, -0.6)); // 굴뚝
+  staticRoot.add(g); groundBlob(x, z, 2.9); colliders.push({ x, z, r: 2.6 });
+}
+
+function buildSign(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  [-1.1, 1.1].forEach(px => g.add(mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.8, 8), toon(COLORS.trunk), px, 0.9, 0)));
+  g.add(mesh(new THREE.BoxGeometry(3, 1.3, 0.15), toon('#c99a6b'), 0, 1.6, 0));
+  const canvas = document.createElement('canvas'); canvas.width = 600; canvas.height = 250;
+  const tex = new THREE.CanvasTexture(canvas);
+  const draw = () => {
+    const c = canvas.getContext('2d'); c.fillStyle = '#f6e7c8'; c.fillRect(0, 0, 600, 250);
+    c.fillStyle = '#5b4636'; c.textAlign = 'center'; c.font = "58px Jua, 'Malgun Gothic', sans-serif"; c.fillText(SIGN.title, 300, 110);
+    c.fillStyle = '#3f8f3d'; c.font = "36px Jua, 'Malgun Gothic', sans-serif"; c.fillText(SIGN.sub, 300, 180); tex.needsUpdate = true;
+  };
+  draw(); labels.push(draw);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.12), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(0, 1.6, 0.08); g.add(face);
+  staticRoot.add(g); colliders.push({ x, z, r: 1.3 });
+}
+
+function buildClouds() {
+  const mat = new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap });
+  for (let i = 0; i < 9; i++) {
+    const c = new THREE.Group();
+    for (let j = 0; j < 4; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(1.4 + rand(), 12, 10), mat); s.position.set(j * 1.6 - 2.4, rand() * 0.6, rand() * 0.8); c.add(s); }
+    c.position.set((rand() - .5) * 140, 16 + rand() * 8, (rand() - .5) * 140); c.scale.y = 0.6; scene.add(c);
+    const sp = 0.6 + rand() * 0.8; animated.push((t, dt) => { c.position.x += sp * dt; if (c.position.x > 80) c.position.x = -80; });
+  }
+}
+
+/* ───────────── 게임 상태 ───────────── */
+const state = { mode: 'start', points: 0, done: {}, wrong: {}, finishedShown: false };
+const keys = new Set();
+let player, npcs = [], nearNpc = null;
+const cam = { yaw: 0, pitch: 0.55, dist: 12, target: null };
+const particles = [];
+
+function initWorld() {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // 고해상도 화면에서 과부하 방지
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = REAL_SHADOW; renderer.shadowMap.type = THREE.PCFShadowMap;
+  $('game').appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(COLORS.sky);
+  scene.fog = new THREE.Fog(COLORS.sky, 60, 140);
+  camera = new THREE.PerspectiveCamera(FIXED_CAM ? 32 : 45, innerWidth / innerHeight, 0.5, 400);
+  if (FIXED_CAM) { cam.pitch = SETTINGS.cameraAngle * Math.PI / 180; cam.dist = SETTINGS.cameraDistance; }
+  clock = new THREE.Clock();
+  cam.target = new THREE.Vector3();
+
+  gradientMap = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.LuminanceFormat);
+  gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.generateMipmaps = false; gradientMap.needsUpdate = true;
+
+  // 조명: 따뜻한 햇빛 + 하늘빛
+  scene.add(new THREE.HemisphereLight('#ffffff', '#b9d98a', 0.58));
+  const sun = new THREE.DirectionalLight('#fff4dc', 0.62);
+  sun.position.set(18, 30, 14); sun.castShadow = REAL_SHADOW; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 100 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun);
+
+  staticRoot = new THREE.Group(); scene.add(staticRoot);
+  buildIsland();
+  buildClouds();
+  buildSign(0, -2.5);
+
+  // NPC와 집
+  NPCS.forEach(cfg => {
+    const [x, , z] = cfg.position;
+    const ang = Math.atan2(x, z), hx = x + Math.sin(ang) * 4.2, hz = z + Math.cos(ang) * 4.2;
+    buildHouse(hx, hz, Math.atan2(-hx, -hz), cfg.houseColor, cfg.roofColor);
+    buildPath([0, 0, 0], cfg.position);
+    const ch = buildCharacter({ skin: cfg.skin, shirt: cfg.shirt, accent: cfg.accent, species: cfg.species, pants: '#6b5b4a' });
+    ch.root.position.set(x, 0, z); ch.root.rotation.y = Math.atan2(-x, -z);
+    const label = makeLabel(cfg.name, cfg.role, cfg.shirt); label.position.y = 2.95; ch.root.add(label);
+    const marker = makeMarker(); marker.position.y = 3.95; ch.root.add(marker);
+    scene.add(ch.root); colliders.push({ x, z, r: 0.9 });
+    loadModelOrFallback(ch, cfg.model, cfg.modelScale);
+    npcs.push({ cfg, ch, marker, phase: rand() * 6, baseYaw: ch.root.rotation.y });
+  });
+
+  // 나무·꽃·바위 (길, 집, NPC를 피해서 배치)
+  const R = SETTINGS.islandRadius;
+  const blocked = (x, z, pad) => {
+    if (Math.hypot(x, z) < 6) return true;
+    for (const c of colliders) if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return true;
+    for (const n of NPCS) { // 길 근처 제외
+      const [nx, , nz] = n.position, L = Math.hypot(nx, nz), t = Math.max(0, Math.min(1, (x * nx + z * nz) / (L * L)));
+      if (Math.hypot(x - nx * t, z - nz * t) < 2.2) return true;
+    }
+    return false;
+  };
+  const place = (count, pad, minR, fn) => { let made = 0; for (let i = 0; i < count * 20 && made < count; i++) { const a = rand() * Math.PI * 2, r = minR + rand() * (R - 1.5 - minR), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!blocked(x, z, pad)) { fn(x, z); made++; } } };
+  place(SETTINGS.treeCount, 1.6, 7, buildTree);
+  place(10, 1.2, 6, buildRock);
+  place(SETTINGS.flowerCount, 0.4, 3, buildFlower);
+  mergeStatic(staticRoot); // 장식을 한 덩어리로 합치기 (렉 방지)
+
+  // 플레이어
+  player = buildCharacter({ skin: PLAYER.skin, shirt: PLAYER.shirt, pants: PLAYER.pants, hair: PLAYER.hair, species: 'human' });
+  player.root.position.set(0, 0, 4); player.root.rotation.y = Math.PI;
+  player.phase = 0; player.lastStep = 0;
+  scene.add(player.root);
+  loadModelOrFallback(player, PLAYER.model, PLAYER.modelScale);
+  cam.target.copy(player.root.position);
+
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+  bindCameraControls();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => labels.forEach(d => d()));
+}
+
+/* ───────────── 조작 ───────────── */
+function bindCameraControls() {
+  const el = renderer.domElement; let drag = null;
+  el.addEventListener('pointerdown', e => { if (FIXED_CAM) return; drag = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (!drag) return;
+    cam.yaw -= (e.clientX - drag.x) * 0.006;
+    cam.pitch = Math.max(0.15, Math.min(1.25, cam.pitch + (e.clientY - drag.y) * 0.004));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  el.addEventListener('pointerup', () => drag = null);
+  el.addEventListener('wheel', e => { e.preventDefault(); cam.dist = FIXED_CAM ? Math.max(16, Math.min(36, cam.dist + e.deltaY * 0.02)) : Math.max(6, Math.min(22, cam.dist + e.deltaY * 0.01)); }, { passive: false });
+}
+
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return; // 비밀번호 입력 중에는 게임 조작 안 함
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  keys.add(e.code); keyTime.set(e.code, performance.now());
+  if (e.repeat || state.mode === 'start') return;
+  if (e.code === 'KeyM') Sound.toggleBgm();
+  if (state.mode === 'explore' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && nearNpc) talkTo(nearNpc);
+  else if (state.mode === 'dialog') {
+    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') advance();
+    const num = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[e.code];
+    if (num !== undefined && dlg.waitingChoice) choose(num);
+  }
+});
+addEventListener('keyup', e => {
+  keys.delete(e.code);
+  // 한글 입력 상태에서는 '손 뗌' 신호가 다른 이름으로 오거나 빠질 수 있어 이동키를 모두 풀어 줍니다.
+  if (!e.code || e.key === 'Process' || e.keyCode === 229) MOVE_KEYS.forEach(k => keys.delete(k));
+});
+addEventListener('blur', () => keys.clear());
+document.addEventListener('visibilitychange', () => keys.clear());
+// 키를 누르고 있으면 브라우저가 계속 신호를 보냅니다. 1.2초 넘게 신호가 없으면 손을 뗀 것으로 봅니다.
+const keyTime = new Map();
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
+function releaseStuckKeys() {
+  const now = performance.now();
+  for (const k of MOVE_KEYS) if (keys.has(k) && now - (keyTime.get(k) || 0) > 1200) keys.delete(k);
+}
+
+/* ───────────── 대화 · 퀴즈 ───────────── */
+const dlg = { npc: null, steps: [], i: -1, typing: false, full: '', timer: null, after: null, waitingChoice: false, quizzes: [], quizIndex: 0 };
+
+function talkTo(n) {
+  state.mode = 'dialog'; $('prompt').classList.add('hidden');
+  dlg.npc = n; dlg.i = -1;
+  dlg.quizzes = quizBank[n.cfg.id]; dlg.quizIndex = 0;
+  const done = state.done[n.cfg.id];
+  dlg.steps = (done ? n.cfg.afterLines : n.cfg.lines).map(text => ({ type: 'line', text }));
+  if (!done) dlg.steps.push({ type: 'quiz' });
+  $('dlgName').textContent = n.cfg.name; $('dlgName').style.background = n.cfg.shirt;
+  $('dialog').classList.remove('hidden'); Sound.pop();
+  nextStep();
+}
+
+function nextStep() {
+  dlg.i++; $('dlgChoices').innerHTML = '';
+  if (dlg.i >= dlg.steps.length) return closeDialog();
+  const s = dlg.steps[dlg.i];
+  if (s.type === 'line') typeText(s.text);
+  else {
+    dlg.quizIndex = s.quizIndex || 0;
+    typeText(dlg.quizzes[dlg.quizIndex].question, showChoices);
+  }
+}
+
+function typeText(text, after) {
+  clearInterval(dlg.timer); dlg.typing = true; dlg.full = text; dlg.after = after || null;
+  $('dlgNext').classList.add('hidden');
+  let i = 0; $('dlgText').textContent = '';
+  dlg.timer = setInterval(() => {
+    i++; $('dlgText').textContent = text.slice(0, i);
+    const ch = text[i - 1];
+    if (ch && !/[\s.,!?~…·"'()]/.test(ch)) Sound.blip(dlg.npc.cfg.voicePitch);
+    if (i >= text.length) finishTyping();
+  }, SETTINGS.typeSpeed);
+}
+
+function finishTyping() {
+  clearInterval(dlg.timer); dlg.typing = false; $('dlgText').textContent = dlg.full;
+  const f = dlg.after; dlg.after = null;
+  if (f) f(); else $('dlgNext').classList.remove('hidden');
+}
+
+function advance() {
+  if (dlg.typing) return finishTyping();
+  if (dlg.waitingChoice) return;
+  Sound.pop(); nextStep();
+}
+
+function showChoices() {
+  dlg.waitingChoice = true; const box = $('dlgChoices'); box.innerHTML = '';
+  dlg.quizzes[dlg.quizIndex].choices.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = '<b>' + (i + 1) + '</b>'; b.append(c);
+    b.onclick = ev => { ev.stopPropagation(); choose(i); };
+    box.appendChild(b);
+  });
+}
+
+function choose(i) {
+  if (!dlg.waitingChoice) return;
+  const q = dlg.quizzes[dlg.quizIndex], id = dlg.npc.cfg.id, buttons = [...$('dlgChoices').children];
+  if (!buttons[i]) return;
+  dlg.waitingChoice = false; buttons.forEach(b => b.disabled = true);
+  const rest = dlg.steps.slice(0, dlg.i + 1);
+  if (i === q.answer) {
+    buttons[i].classList.add('correct'); Sound.fanfare();
+    const complete = dlg.quizIndex + 1 >= dlg.quizzes.length;
+    if (complete) { state.done[id] = true; dlg.npc.marker.userData.set(true); }
+    state.points += SETTINGS.rewardPerQuiz;
+    burst(dlg.npc.ch.root.position); updateHud();
+    showToast('⭐ +' + SETTINGS.rewardPerQuiz + ' ' + SETTINGS.rewardName);
+    const following = complete ? dlg.npc.cfg.afterLines.map(text => ({ type: 'line', text })) : [{ type: 'quiz', quizIndex: dlg.quizIndex + 1 }];
+    dlg.steps = rest.concat({ type: 'line', text: '⭕ 정답이에요! ' + q.explain }, following);
+  } else {
+    buttons[i].classList.add('wrong'); Sound.buzzer();
+    state.wrong[id] = (state.wrong[id] || 0) + 1;
+    dlg.steps = rest.concat({ type: 'line', text: '❌ 아쉬워요! 힌트: ' + q.hint }, { type: 'quiz', quizIndex: dlg.quizIndex });
+  }
+  setTimeout(nextStep, 900);
+}
+
+function closeDialog() {
+  clearInterval(dlg.timer); dlg.typing = false; dlg.waitingChoice = false;
+  $('dialog').classList.add('hidden'); state.mode = 'explore'; dlg.npc = null;
+  if (!state.finishedShown && NPCS.every(n => state.done[n.id])) {
+    state.finishedShown = true; $('finishPoints').textContent = state.points + ' ' + SETTINGS.rewardName;
+    setTimeout(() => { Sound.fanfare(); state.mode = 'finish'; $('finishScreen').classList.remove('hidden'); }, 400);
+  }
+}
+$('dialog').addEventListener('click', () => { if (state.mode === 'dialog') advance(); });
+
+function updateHud() {
+  $('questList').innerHTML = NPCS.map(n => '<li class="' + (state.done[n.id] ? 'done' : '') + '"><span class="mark">' + (state.done[n.id] ? '✓' : '') + '</span><span>' + n.role + ' · ' + n.name + '</span></li>').join('');
+  $('points').textContent = state.points; $('rewardName').textContent = SETTINGS.rewardName;
+}
+
+let toastTimer;
+function showToast(text) { const t = $('toast'); t.textContent = text; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 1800); }
+
+// 정답 시 색종이 효과
+function burst(pos) {
+  const colors = ['#ff8fa3', '#ffd45c', '#7fc8a9', '#9b8cff', '#5aa9e6'];
+  for (let i = 0; i < 46; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.28), new THREE.MeshBasicMaterial({ color: colors[i % colors.length], side: THREE.DoubleSide }));
+    m.position.set(pos.x, 2.6, pos.z); scene.add(m);
+    particles.push({ m, v: new THREE.Vector3((Math.random() - .5) * 6, 5 + Math.random() * 4, (Math.random() - .5) * 6), life: 1.8, spin: Math.random() * 8 });
+  }
+}
+
+/* ───────────── 매 프레임 업데이트 ───────────── */
+function groundY(x, z) { return Math.hypot(x, z) < SETTINGS.islandRadius ? 0 : -0.3; }
+
+function updatePlayer(dt) {
+  let ix = 0, iz = 0;
+  releaseStuckKeys();
+  if (state.mode === 'explore') {
+    if (keys.has('KeyW') || keys.has('ArrowUp')) iz += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) iz -= 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+  }
+  const p = player.root.position, moving = ix || iz, P = player.parts;
+  if (moving) {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = -fz, rz = fx;
+    let dx = fx * iz + rx * ix, dz = fz * iz + rz * ix; const l = Math.hypot(dx, dz); dx /= l; dz /= l;
+    const run = keys.has('ShiftLeft') || keys.has('ShiftRight'), sp = SETTINGS.playerSpeed * (run ? SETTINGS.runMultiplier : 1);
+    p.x += dx * sp * dt; p.z += dz * sp * dt;
+    // 충돌 밀어내기
+    for (const c of colliders) { const ox = p.x - c.x, oz = p.z - c.z, d = Math.hypot(ox, oz), min = c.r + 0.45; if (d < min && d > 0.0001) { p.x = c.x + ox / d * min; p.z = c.z + oz / d * min; } }
+    const maxR = SETTINGS.islandRadius + 4.2, r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; }
+    // 진행 방향으로 부드럽게 회전
+    const want = Math.atan2(dx, dz); let diff = want - player.root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    player.root.rotation.y += diff * Math.min(1, dt * 12);
+    const prev = Math.sin(player.phase); player.phase += dt * (run ? 15 : 10.5);
+    const now = Math.sin(player.phase);
+    if ((prev < 0) !== (now < 0)) Sound.footstep(groundY(p.x, p.z) < 0);
+  } else player.phase *= 0.85;
+  const s = Math.sin(player.phase), amp = moving ? 0.7 : 0;
+  P.legL.rotation.x = s * amp; P.legR.rotation.x = -s * amp; P.armL.rotation.x = -s * amp * 0.8; P.armR.rotation.x = s * amp * 0.8;
+  player.body.position.y = moving ? Math.abs(Math.cos(player.phase)) * 0.08 : Math.sin(clock.elapsedTime * 2) * 0.015;
+  p.y += (groundY(p.x, p.z) - p.y) * Math.min(1, dt * 10);
+}
+
+function updateNpcs(t, dt) {
+  nearNpc = null; let best = Infinity; const p = player.root.position;
+  npcs.forEach(n => {
+    const r = n.ch.root, d = Math.hypot(p.x - r.position.x, p.z - r.position.z);
+    if (d < SETTINGS.talkDistance && d < best) { best = d; nearNpc = n; }
+    // 가까이 오면 플레이어를 바라봄
+    const want = d < 7 ? Math.atan2(p.x - r.position.x, p.z - r.position.z) : n.baseYaw;
+    let diff = want - r.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.rotation.y += diff * Math.min(1, dt * 5);
+    const talking = dlg.npc === n && dlg.typing;
+    n.ch.parts.head.rotation.z = Math.sin(t * 1.5 + n.phase) * 0.06;
+    n.ch.body.position.y = talking ? Math.abs(Math.sin(t * 16)) * 0.05 : Math.sin(t * 2 + n.phase) * 0.02;
+    n.ch.parts.armR.rotation.x = talking ? Math.sin(t * 8) * 0.5 - 0.4 : 0;
+    n.marker.position.y = 3.95 + Math.sin(t * 3 + n.phase) * 0.12;
+  });
+  const pr = $('prompt');
+  if (state.mode === 'explore' && nearNpc) { pr.innerHTML = '<kbd>E</kbd> ' + nearNpc.cfg.name + '와(과) 대화하기'; pr.classList.remove('hidden'); }
+  else pr.classList.add('hidden');
+}
+
+function updateCamera(dt) {
+  cam.target.lerp(player.root.position, Math.min(1, dt * 6));
+  let dist = cam.dist, focus = cam.target.clone(); focus.y += 1.2;
+  if (state.mode === 'dialog' && dlg.npc) { dist = Math.min(dist, FIXED_CAM ? 17 : 9); focus.lerp(dlg.npc.ch.root.position.clone().setY(1.6), 0.5); }
+  const cp = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(dist).add(focus);
+  camera.position.lerp(cp, Math.min(1, dt * 5)); camera.lookAt(focus);
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const q = particles[i]; q.life -= dt; q.v.y -= 9 * dt; q.m.position.addScaledVector(q.v, dt);
+    q.m.rotation.x += q.spin * dt; q.m.rotation.y += q.spin * dt;
+    if (q.life <= 0 || q.m.position.y < -1) { scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); particles.splice(i, 1); }
+  }
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  animated.forEach(f => f(t, dt));
+  updatePlayer(dt); updateNpcs(t, dt); updateCamera(dt); updateParticles(dt);
+  renderer.render(scene, camera);
+}
+
+/* ───────────── 시작 ───────────── */
+$('help').textContent = 'WASD·방향키 이동 · Shift 달리기 · ' + (FIXED_CAM ? '' : '마우스 드래그 시점 · ') + '휠 확대/축소 · E·스페이스 대화 · M 배경음';
+$('mouseHelp').innerHTML = FIXED_CAM ? '🖱️ <b>마우스 휠</b>로 확대·축소' : '🖱️ <b>마우스 드래그</b> 시점 돌리기, <b>휠</b> 확대·축소';
+$('startTitle').textContent = SETTINGS.title; $('startSub').textContent = SETTINGS.subtitle; document.title = SETTINGS.title;
+$('bgmBtn').onclick = () => Sound.toggleBgm();
+$('sfxBtn').onclick = () => Sound.toggleSfx();
+$('finishBtn').onclick = () => { $('finishScreen').classList.add('hidden'); state.mode = 'explore'; Sound.pop(); };
+
+if (typeof THREE === 'undefined') {
+  showLoadError('3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.');
+} else {
+  try {
+    initWorld(); updateHud(); updateSoundButtons(); loop();
+    $('pwInput').focus();
+    $('pwForm').onsubmit = async e => {
+      e.preventDefault();
+      Sound.init(); Sound.pop();
+      const btn = $('startBtn'), msg = $('pwMsg');
+      btn.disabled = true;
+      const result = await unlockQuizzes($('pwInput').value);
+      btn.disabled = false;
+      if (result === 'wrong') {
+        msg.textContent = '비밀번호가 맞지 않아요. 다시 입력해 주세요.'; msg.classList.remove('hidden');
+        Sound.buzzer(); $('pwInput').select(); return;
+      }
+      if (result === 'missing') showToast('교육 문제 파일을 찾지 못해 연습 문제로 진행해요.');
+      $('pwInput').blur(); keys.clear();
+      if (Sound.bgmOn) Sound.startBgm();
+      $('startScreen').classList.add('hidden');
+      ['hud', 'soundBar', 'help'].forEach(id => $(id).classList.remove('hidden'));
+      state.mode = 'explore';
+    };
+  } catch (e) {
+    console.error(e);
+    showLoadError('이 브라우저에서 3D 화면을 열 수 없어요. 크롬이나 엣지 최신 버전으로 열어 주세요.');
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# 인터넷에 올리면 안 되는 파일 (원본 교육 자료)
+*.pdf
+quizzes.json
+backups/
