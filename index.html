@@ -28,6 +28,7 @@
   #questList li.done .mark{background:var(--green);color:#fff}
   #questList li.locked span:last-child{color:#b3a48c}
   #questList li.locked .mark{background:transparent}
+  #hud .cust{margin-top:4px;font-size:14px;color:var(--ink)}
   #hud .goal{margin-top:6px;font-size:14px;color:var(--green-dark)}
   #hud .area{margin-top:2px;font-size:13px;color:var(--ink-soft)}
   #hud .points{margin-top:8px;padding-top:8px;border-top:2px dashed #e6d7b4;font-size:16px}
@@ -125,6 +126,7 @@
   <div id="titleLine" class="title-line"></div>
   <ul id="questList"></ul>
   <div class="points">⭐ <b id="points">0</b> <span id="rewardName"></span></div>
+  <div id="custLine" class="cust"></div>
   <div id="goal" class="goal"></div>
   <div id="area" class="area">📍 ⛲ 중앙 광장</div>
 </div>
@@ -377,6 +379,38 @@ const TITLES = [
 function totalStars() { return Object.values(state.stars || {}).reduce((a, b) => a + b, 0); }
 function titleFor(n) { let t = TITLES[0].title; TITLES.forEach(x => { if (n >= x.stars) t = x.title; }); return t; }
 
+// ── 돌아다니는 고객 (거절 응대 실전 연습) ──
+// 섬을 돌아다니는 고객이 다가와 거절 멘트를 합니다. 알맞은 응대를 고르면 설득 성공!
+// 고객 대사와 응대 보기는 quizzes.json의 '고객 응대'에서 수정합니다. (question = 고객 대사, reaction = 설득됐을 때 고객 반응)
+const CUSTOMERS = {
+  reward: 50,          // 고객 한 명을 처음 설득했을 때 받는 포인트
+  inPlaza: 1,          // 중앙 광장에 있는 고객 수
+  perVillage: 2,       // 마을마다 있는 고객 수 (마을 다리 문이 열려야 보여요)
+  nextAfter: 20,       // 설득한 고객이 다음 고민을 들고 다시 나타나기까지 걸리는 시간(초)
+  approach: 7,         // 이 거리 안으로 가면 고객이 먼저 다가옵니다
+  // 고객 모습 (순서대로 돌아가며 사용). species: bear / rabbit / duck / human
+  people: [
+    { name: '깐깐한 곰 고객님', species: 'bear', skin: '#a9805c', accent: '#e8d2b5', shirt: '#e8604c', voicePitch: 170 },
+    { name: '바쁜 토끼 고객님', species: 'rabbit', skin: '#efe2d3', accent: '#ffc2cf', shirt: '#5aa9e6', voicePitch: 500 },
+    { name: '망설이는 오리 고객님', species: 'duck', skin: '#ffffff', accent: '#ffb347', shirt: '#f2c94c', voicePitch: 360 },
+    { name: '꼼꼼한 고객님', species: 'human', skin: '#f3d2b3', hair: '#3a2e27', shirt: '#9b8cff', voicePitch: 260 },
+    { name: '알뜰한 토끼 고객님', species: 'rabbit', skin: '#d9c2a8', accent: '#f7b2c4', shirt: '#7fc8a9', voicePitch: 540 },
+    { name: '걱정 많은 곰 고객님', species: 'bear', skin: '#8a6a4f', accent: '#d9bfa0', shirt: '#ff9fb0', voicePitch: 200 },
+    { name: '궁금한 고객님', species: 'human', skin: '#ffdcbc', hair: '#b5651d', shirt: '#4fbfdf', voicePitch: 300 },
+  ],
+};
+// 교육 문제 파일이 없을 때 쓰는 연습용 고객 (일반적인 내용)
+const CUSTOMER_PRACTICE = [
+  {
+    question: '생각 좀 해 보고 다시 연락드릴게요.',
+    choices: ['"네, 연락 기다릴게요!"', '"어떤 점이 가장 고민되시는지 여쭤봐도 될까요? 그 부분을 같이 확인해 드릴게요."', '"오늘 아니면 안 돼요!"'],
+    answer: 1, hint: '고민의 진짜 이유를 먼저 알아야 해요.',
+    explain: '"생각해 볼게요" 뒤에는 가격·필요성·가족 의견 같은 진짜 이유가 숨어 있어요. 이유를 여쭤보고 그에 맞게 안내해요.',
+    reaction: '사실 가격이 좀 걱정돼서요. 들어 보니 괜찮네요!',
+  },
+];
+let customerBank = CUSTOMER_PRACTICE;
+
 // ── 수료증 문구 ──
 const CERT = {
   heading: '수 료 증',
@@ -411,6 +445,9 @@ function applyQuizData(data) {
     if (!valid) console.warn('기존 퀴즈 사용: ' + QUIZ_CATEGORIES[n.id]);
   });
   quizBank = next;
+  const cs = data['고객 응대'];
+  if (Array.isArray(cs) && cs.length > 0 && cs.every(validQuiz)) customerBank = cs;
+  else console.warn('연습용 고객 응대 사용');
 }
 
 // ── 비밀번호 잠금 ──
@@ -668,6 +705,30 @@ function makeMarker() {
   sp.userData.set(false); return sp;
 }
 
+// 그룹 안의 부품들을 재질(색)별로 하나로 합칩니다. (그룹 전체는 계속 움직일 수 있음)
+function mergeChildren(group) {
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), byMat = new Map(), list = [];
+  group.traverse(o => { if (o !== group && o.isMesh && !Array.isArray(o.material) && !o.material.map) list.push(o); });
+  list.forEach(o => {
+    const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(g); o.parent.remove(o);
+  });
+  byMat.forEach((geos, mat) => {
+    const pos = [], nor = [], idx = []; let off = 0;
+    geos.forEach(g => {
+      const p = g.attributes.position.array, n = g.attributes.normal.array;
+      for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+      if (g.index) for (const i of g.index.array) idx.push(i + off); else for (let i = 0; i < p.length / 3; i++) idx.push(i + off);
+      off += p.length / 3; g.dispose();
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setIndex(idx); geo.computeBoundingSphere();
+    group.add(mesh(geo, mat));
+  });
+}
+
 /* ───────────── 캐릭터 만들기 (교체 가능한 모듈) ───────────── */
 // 기본 도형으로 SD(큰 머리) 캐릭터를 만듭니다.
 function buildCharacter(o) {
@@ -713,6 +774,7 @@ function buildCharacter(o) {
     const hair = mesh(new THREE.SphereGeometry(0.66, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), toon(o.hair || '#6b4a2f'), 0, 0.03, -0.04); hair.scale.set(1, 0.95, 0.98); head.add(hair);
     const bang = mesh(new THREE.SphereGeometry(0.3, 14, 10), toon(o.hair || '#6b4a2f'), 0.12, 0.36, 0.38); bang.scale.set(1.4, 0.55, 0.6); head.add(bang);
   }
+  mergeChildren(head); // 머리 부품(눈·귀·볼 등)을 색깔별로 합쳐서 가볍게
   if (!REAL_SHADOW) { // 발밑 동그란 그림자
     const b = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.18, depthWrite: false }));
     b.rotation.x = -Math.PI / 2; b.position.y = 0.04; root.add(b);
@@ -1098,8 +1160,105 @@ function buildZone(zn) {
   const d = dirOf(zn.angle); buildPath([d.x * (RING_OUT + 0.4), 0, d.z * (RING_OUT + 0.4)], [nx * (1 - NPC_SQUARE / r), 0, nz * (1 - NPC_SQUARE / r)]);
 }
 
+/* ───────────── 돌아다니는 고객 ───────────── */
+const customers = [];
+// 머리 위 말풍선 (💬 상담 요청 / ❤️ 설득 성공)
+function makeBubble() {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128; const tex = new THREE.CanvasTexture(canvas);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); sp.scale.set(0.95, 0.95, 1);
+  sp.userData.set = kind => {
+    sp.visible = !!kind; sp.userData.kind = kind; if (!kind) return;
+    const c = canvas.getContext('2d'); c.clearRect(0, 0, 128, 128);
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(64, 58, 50, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(44, 96); c.lineTo(36, 124); c.lineTo(70, 104); c.fill();
+    c.font = "56px 'Segoe UI Emoji', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(kind === 'happy' ? '❤️' : '💬', 64, 62);
+    tex.needsUpdate = true;
+  };
+  sp.userData.set(''); return sp;
+}
+// 고객이 다닐 수 있는 구역: zone = -1(중앙 광장) 또는 마을 번호
+function customerSpot(zone) {
+  if (zone < 0) { const a = rand() * Math.PI * 2, r = 4.2 + rand() * 4.4; return { x: Math.sin(a) * r, z: Math.cos(a) * r }; }
+  const zn = ZONES[zone], a = (zn.angle + (rand() - 0.5) * 70) * DEG, r = 15.5 + rand() * 16;
+  return { x: Math.sin(a) * r, z: Math.cos(a) * r };
+}
+function inCustomerArea(zone, x, z) {
+  const r = Math.hypot(x, z);
+  if (zone < 0) return r > 3.2 && r < 9;
+  const a = ((Math.atan2(x, z) / DEG) + 360) % 360, d = Math.abs(((a - ZONES[zone].angle + 540) % 360) - 180);
+  return r > 14.5 && r < SETTINGS.islandRadius - 2 && d < 48;
+}
+function buildCustomers() {
+  const areas = [];
+  for (let k = 0; k < CUSTOMERS.inPlaza; k++) areas.push(-1);
+  ZONES.forEach((zn, i) => { for (let k = 0; k < CUSTOMERS.perVillage; k++) areas.push(i); });
+  areas.forEach((zone, k) => {
+    const look = CUSTOMERS.people[k % CUSTOMERS.people.length];
+    const ch = buildCharacter({ skin: look.skin, shirt: look.shirt, accent: look.accent, hair: look.hair, species: look.species, pants: '#5b5b6b' });
+    const spot = customerSpot(zone); ch.root.position.set(spot.x, 0, spot.z); ch.root.rotation.y = rand() * Math.PI * 2;
+    const label = makeLabel(look.name.replace(/ 고객님$/, ''), '고객님', look.shirt); label.position.y = 2.7; label.scale.set(2.3, 0.76, 1); ch.root.add(label);
+    const bubble = makeBubble(); bubble.position.set(0.9, 3.4, 0); ch.root.add(bubble);
+    scene.add(ch.root);
+    customers.push({ isCustomer: true, cfg: { id: 'customer', name: look.name, shirt: look.shirt, voicePitch: look.voicePitch }, ch, bubble, zone,
+      scenario: -1, target: null, retarget: 0, nextAt: 0, cooldown: 0, phase: rand() * 6 });
+  });
+}
+// 아직 설득하지 못했고, 다른 고객이 들고 있지 않은 고민 하나 고르기
+function nextScenario() {
+  const taken = new Set(customers.map(c => c.scenario));
+  const open = customerBank.map((_, i) => i).filter(i => !state.solved[i] && !taken.has(i));
+  return open.length ? open[Math.floor(Math.random() * open.length)] : -1;
+}
+function onCustomerWin(c) {
+  c.scenario = -1; c.bubble.userData.set('happy'); c.nextAt = clock.elapsedTime + CUSTOMERS.nextAfter; c.cooldown = clock.elapsedTime + 6;
+  c.target = customerSpot(c.zone);
+  if (Object.keys(state.solved).length >= customerBank.length) {
+    setTimeout(() => { showPop('<div class="big">🤝</div><div class="msg">고객 응대 마스터! 모든 고객을 설득했어요</div>', 3000); Sound.fanfare(); }, 3200);
+  }
+}
+function updateCustomers(t, dt) {
+  const p = player.root.position;
+  customers.forEach(c => {
+    const root = c.ch.root, open = c.zone < 0 || zoneUnlocked(c.zone);
+    root.visible = open; if (!open) return;
+    if (c.scenario < 0 && c.nextAt && t > c.nextAt && state.mode !== 'start') { // 새 고민을 들고 다시 등장
+      c.nextAt = 0; c.scenario = nextScenario(); c.bubble.userData.set(c.scenario >= 0 ? 'talk' : 'happy');
+    }
+    const pos = root.position, dP = Math.hypot(p.x - pos.x, p.z - pos.z);
+    let tx = null, tz = null, speed = 1.3;
+    if (dlg.npc === c) { // 상담 중: 나를 바라봄
+      const want = Math.atan2(p.x - pos.x, p.z - pos.z); let diff = want - root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); root.rotation.y += diff * Math.min(1, dt * 6);
+    } else if (c.scenario >= 0 && state.mode === 'explore' && dP < CUSTOMERS.approach && t > c.cooldown) {
+      if (dP > 2.1) { tx = p.x; tz = p.z; speed = 2.4; } // 먼저 다가와요
+      else { const want = Math.atan2(p.x - pos.x, p.z - pos.z); let diff = want - root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); root.rotation.y += diff * Math.min(1, dt * 6); }
+    } else {
+      if (!c.target || t > c.retarget || Math.hypot(c.target.x - pos.x, c.target.z - pos.z) < 0.4) {
+        if (!c.target || t > c.retarget) { c.target = customerSpot(c.zone); c.retarget = t + 6 + Math.random() * 6; }
+        else { c.target = null; c.retarget = t + 1.5 + Math.random() * 3; } // 잠깐 멈춰 쉬기
+      }
+      if (c.target) { tx = c.target.x; tz = c.target.z; }
+    }
+    let moving = false;
+    if (tx !== null) {
+      const dx = tx - pos.x, dz = tz - pos.z, L = Math.hypot(dx, dz);
+      if (L > 0.3) {
+        const nx = pos.x + dx / L * speed * dt, nz = pos.z + dz / L * speed * dt;
+        if (inCustomerArea(c.zone, nx, nz) && !inWater(nx, nz, 0.35, true)) { pos.x = nx; pos.z = nz; moving = true; }
+        else c.target = customerSpot(c.zone);
+        for (const o of colliders) { const ox = pos.x - o.x, oz = pos.z - o.z, d = Math.hypot(ox, oz), min = o.r + 0.45; if (d < min && d > 0.0001) { pos.x = o.x + ox / d * min; pos.z = o.z + oz / d * min; } }
+        let diff = Math.atan2(dx, dz) - root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); root.rotation.y += diff * Math.min(1, dt * 8);
+      }
+    }
+    c.phase += dt * (moving ? 9 : 0); const sw = moving ? Math.sin(c.phase) * 0.6 : 0, P = c.ch.parts;
+    P.legL.rotation.x = sw; P.legR.rotation.x = -sw; P.armL.rotation.x = -sw * 0.8; P.armR.rotation.x = dlg.npc === c && dlg.typing ? Math.sin(t * 8) * 0.5 - 0.4 : sw * 0.8;
+    c.ch.body.position.y = moving ? Math.abs(Math.cos(c.phase)) * 0.06 : (dlg.npc === c && dlg.typing ? Math.abs(Math.sin(t * 16)) * 0.05 : 0);
+    pos.y += ((onBridge(pos.x, pos.z) ? 0.2 : 0) - pos.y) * Math.min(1, dt * 10);
+    c.bubble.position.y = 3.4 + Math.sin(t * 3 + c.phase) * 0.1;
+  });
+}
+
 /* ───────────── 게임 상태 ───────────── */
-const state = { mode: 'start', points: 0, done: {}, wrong: {}, stars: {}, finishedShown: false, name: '', title: '' };
+const state = { mode: 'start', points: 0, done: {}, wrong: {}, stars: {}, solved: {}, finishedShown: false, name: '', title: '' };
 const keys = new Set();
 let player, npcs = [], nearNpc = null;
 const cam = { yaw: 0, pitch: 0.55, dist: 12, target: null };
@@ -1183,6 +1342,7 @@ function initWorld() {
   loadModelOrFallback(player, PLAYER.model, PLAYER.modelScale);
   player.label = makeLabel('나', titleFor(0), PLAYER.shirt); player.label.position.y = 2.75; player.label.scale.set(2.5, 0.83, 1); player.root.add(player.label);
   cam.target.copy(player.root.position);
+  buildCustomers();
 
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   bindCameraControls();
@@ -1239,6 +1399,13 @@ const dlg = { npc: null, steps: [], i: -1, typing: false, full: '', timer: null,
 function talkTo(n) {
   state.mode = 'dialog'; $('prompt').classList.add('hidden');
   dlg.npc = n; dlg.i = -1;
+  $('dlgName').textContent = n.cfg.name; $('dlgName').style.background = n.cfg.shirt;
+  if (n.isCustomer) { // 고객: 거절 멘트 1개에 알맞은 응대 고르기
+    dlg.quizzes = [customerBank[n.scenario]]; dlg.quizIndex = 0; dlg.firstClear = false; dlg.sessionWrong = 0; dlg.menu = null;
+    dlg.steps = [{ type: 'line', text: '📞 (고객 상담 중) 고객님의 말에 가장 알맞은 응대를 골라 주세요!' }, { type: 'quiz' }];
+    $('dialog').classList.remove('hidden'); Sound.pop();
+    return nextStep();
+  }
   dlg.quizzes = quizBank[n.cfg.id]; dlg.quizIndex = 0;
   const done = state.done[n.cfg.id];
   dlg.firstClear = !done; dlg.sessionWrong = 0; dlg.menu = null; // 포인트는 처음 통과할 때만, 별은 다시 도전해도 갱신
@@ -1326,6 +1493,21 @@ function choose(i) {
   const q = dlg.quizzes[dlg.quizIndex], id = dlg.npc.cfg.id;
   dlg.waitingChoice = false; buttons.forEach(b => b.disabled = true);
   const rest = dlg.steps.slice(0, dlg.i + 1);
+  if (dlg.npc.isCustomer) { // 고객 응대 결과
+    const n = dlg.npc;
+    if (i === q.answer) {
+      buttons[i].classList.add('correct'); Sound.fanfare();
+      state.solved = state.solved || {};
+      if (!state.solved[n.scenario]) { state.solved[n.scenario] = true; state.points += CUSTOMERS.reward; showToast('🤝 설득 성공! +' + CUSTOMERS.reward + ' ' + SETTINGS.rewardName); }
+      burst(n.ch.root.position); updateHud();
+      dlg.steps = rest.concat({ type: 'line', text: '😊 ' + (q.reaction || '그렇게 말씀하시니 한번 해볼게요!') }, { type: 'line', text: '💡 ' + q.explain });
+      onCustomerWin(n);
+    } else {
+      buttons[i].classList.add('wrong'); Sound.buzzer(); dlg.sessionWrong++;
+      dlg.steps = rest.concat({ type: 'line', text: '😟 음... 그 말씀은 좀 와닿지 않네요. (💡 힌트: ' + q.hint + ')' }, { type: 'quiz', quizIndex: 0 });
+    }
+    return setTimeout(nextStep, 900);
+  }
   if (i === q.answer) {
     buttons[i].classList.add('correct'); Sound.fanfare();
     const complete = dlg.quizIndex + 1 >= dlg.quizzes.length;
@@ -1369,6 +1551,8 @@ function updateHud() {
   }).join('');
   $('titleLine').textContent = titleFor(totalStars()) + ' · ⭐ ' + totalStars() + '/' + NPCS.length * 3;
   $('points').textContent = state.points; $('rewardName').textContent = SETTINGS.rewardName;
+  const solved = Object.keys(state.solved || {}).length;
+  $('custLine').textContent = '🤝 고객 설득 ' + solved + ' / ' + customerBank.length + (solved >= customerBank.length ? ' 완료!' : '');
   const next = NPCS.find(n => !state.done[n.id]), zn = next && zoneOf(next.id);
   $('goal').textContent = next ? '🎯 다음 목표: ' + (zn ? zn.name + '의 ' : '') + next.name : '🎉 모든 교육 완료!';
 }
@@ -1424,7 +1608,7 @@ function showCertificate(fanfare) {
   $('certTable').innerHTML = NPCS.map(n => {
     const zn = zoneOf(n.id), st = state.stars[n.id] || 0;
     return '<tr><td>' + (zn ? zn.emoji + ' ' : '') + n.role + '</td><td>' + n.name + '</td><td class="s">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></td></tr>';
-  }).join('');
+  }).join('') + '<tr><td>🤝 고객 응대</td><td>실전 설득</td><td class="s c">' + Object.keys(state.solved).length + ' / ' + customerBank.length + '</td></tr>';
   $('certStars').textContent = total + ' / ' + max;
   $('finishPoints').textContent = state.points + ' ' + SETTINGS.rewardName;
   const d = new Date(); $('certDate').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
@@ -1487,7 +1671,7 @@ function updatePlayer(dt) {
 // 지금 대화할 수 있는 가장 가까운 선배 (키를 누른 순간 위치로 계산)
 function findNearNpc() {
   let best = Infinity, found = null; const p = player.root.position;
-  npcs.forEach(n => { const d = Math.hypot(p.x - n.ch.root.position.x, p.z - n.ch.root.position.z); if (d < SETTINGS.talkDistance && d < best) { best = d; found = n; } });
+  npcs.concat(customers.filter(c => c.ch.root.visible && c.scenario >= 0)).forEach(n => { const d = Math.hypot(p.x - n.ch.root.position.x, p.z - n.ch.root.position.z); if (d < SETTINGS.talkDistance && d < best) { best = d; found = n; } });
   return found;
 }
 function updateNpcs(t, dt) {
@@ -1504,7 +1688,7 @@ function updateNpcs(t, dt) {
     n.marker.position.y = 3.95 + Math.sin(t * 3 + n.phase) * 0.12;
   });
   const pr = $('prompt');
-  if (state.mode === 'explore' && nearNpc) { pr.innerHTML = '<kbd>E</kbd> ' + nearNpc.cfg.name + '와(과) 대화하기'; pr.classList.remove('hidden'); }
+  if (state.mode === 'explore' && nearNpc) { pr.innerHTML = '<kbd>E</kbd> ' + nearNpc.cfg.name + (nearNpc.isCustomer ? ' 응대하기' : '와(과) 대화하기'); pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
 
@@ -1528,7 +1712,7 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   animated.forEach(f => f(t, dt));
-  updatePlayer(dt); updateNpcs(t, dt); updateCamera(dt); updateParticles(dt);
+  updatePlayer(dt); updateNpcs(t, dt); updateCustomers(t, dt); updateCamera(dt); updateParticles(dt);
   renderer.render(scene, camera);
 }
 
@@ -1567,6 +1751,7 @@ if (typeof THREE === 'undefined') {
       try { localStorage.setItem('onboardingName', state.name); } catch (e) {}
       $('hudName').textContent = state.name ? state.name + '님의' : '온보딩';
       checkTitle(true); player.label.userData.setText(state.name || '나', state.title);
+      customers.forEach(c => { c.scenario = nextScenario(); c.bubble.userData.set(c.scenario >= 0 ? 'talk' : ''); }); updateHud();
       if (Sound.bgmOn) Sound.startBgm();
       $('startScreen').classList.add('hidden');
       ['hud', 'soundBar', 'help'].forEach(id => $(id).classList.remove('hidden'));

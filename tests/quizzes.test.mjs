@@ -27,14 +27,14 @@ async function game(lock) {
     clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     document: { createElement: element },
     $: id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
-    Sound: { pop() {}, fanfare() {}, buzzer() {}, blip() {} }, burst() {}, showToast() {}, onProgress() {}, onNpcComplete() {},
+    Sound: { pop() {}, fanfare() {}, buzzer() {}, blip() {} }, burst() {}, showToast() {}, onProgress() {}, onNpcComplete() {}, onCustomerWin() {},
   });
   vm.runInContext(config + `
     const state = { mode: 'start', points: 0, done: {}, wrong: {}, finishedShown: false };
     ${dialog}
     globalThis.api = {
       get bank() { return quizBank; }, npcs: NPCS, state, dlg, talkTo, choose, unlockQuizzes, applyQuizData, zones: ZONES, zoneUnlocked,
-      starsFor, titleFor, totalStars,
+      starsFor, titleFor, totalStars, get customers() { return customerBank; },
       untilChoice() {
         for (let i = 0; i < 40 && !dlg.waitingChoice && state.mode === 'dialog'; i++) {
           if (dlg.typing) finishTyping(); else advance();
@@ -153,6 +153,28 @@ test('stars: mistakes lower stars, retry keeps best record without extra points'
   assert.equal(api.starsFor(0), 3);
   assert.equal(api.titleFor(0), api.titleFor(1));
   assert.notEqual(api.titleFor(9), api.titleFor(0));
+});
+
+test('customers: rejection scenarios load, wrong answer retries, first win pays once', async () => {
+  const { api, timers } = await game(await encryptQuizzes(jsonText, TEST_PW));
+  assert.equal(api.customers.length, 1); // practice fallback before unlock
+  await api.unlockQuizzes(TEST_PW);
+  assert.equal(api.customers.length, data['고객 응대'].length);
+  const flush = () => { timers.filter(t => t.ms === 900).at(-1).fn(); api.untilChoice(); };
+  const c = { isCustomer: true, cfg: { id: 'customer', name: '테스트 고객님', shirt: '#fff', voicePitch: 300 }, ch: { root: { position: {} } }, scenario: 0 };
+  api.talkTo(c); api.untilChoice();
+  const q = api.customers[0];
+  assert.equal(api.dlg.quizzes[0], q);
+  api.choose((q.answer + 1) % q.choices.length); flush();
+  assert.ok(api.dlg.waitingChoice);                 // same scenario again after a wrong answer
+  assert.equal(api.state.points, 0);
+  api.choose(q.answer); flush();
+  assert.equal(api.state.mode, 'explore');
+  assert.equal(api.state.points, 50);
+  assert.equal(api.state.solved[0], true);
+  assert.deepEqual(Object.keys(api.state.done), []); // customers never complete a senior
+  api.talkTo(c); api.untilChoice(); api.choose(q.answer); flush();
+  assert.equal(api.state.points, 50);               // no double reward
 });
 
 test('page scripts have no syntax errors', () => {
