@@ -7,7 +7,8 @@
    ===================================================================== */
 window.MAP_CONFIG = {
   background: 'assets/map_bg.png',   // 배경 그림
-  backgroundScale: 2,                // 그림을 몇 배로 키워서 쓸지 (캐릭터 크기에 맞춤)
+  backgroundScale: 2,
+  seaColor: '#1da1b7',               // 그림 바깥에 보이는 바다 색 (그림 가장자리 색과 맞춤)                // 그림을 몇 배로 키워서 쓸지 (캐릭터 크기에 맞춤)
   width: 3548, height: 1774,          // 맵 전체 크기 = 그림 크기 × backgroundScale
 
   playerStart: {x: 1776, y: 1120},   // 처음 시작 위치 (선착장 계단 위)
