@@ -13,3 +13,7 @@
    - `occluders`: 캐릭터가 뒤로 지나갈 때 가려야 하는 그림 부분 (예: 건물 앞면)
 
 그림이 없으면 게임이 직접 그린 쿼터뷰 마을이 나옵니다.
+
+## 지금 들어간 그림
+- map_bg.png (1774×887): 이미지 생성 AI로 만든 쿼터뷰 섬 마을. map_config.js의 좌표는 이 그림 기준(×2)으로 맞춰져 있어요.
+- 그림을 바꾸면 map_config.js의 walkable·areas·npcs·gates·colliders·occluders도 새 그림에 맞춰 고쳐야 해요. (F2로 좌표 확인)

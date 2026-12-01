@@ -627,7 +627,7 @@ const DEFAULT_MAP = {
   learningHall: { x: 2200, y: 770 },
   trees: 'auto', colliders: [], occluders: [],
 };
-const MAP = Object.assign({}, DEFAULT_MAP, window.MAP_CONFIG || {});
+let MAP = Object.assign({}, DEFAULT_MAP, window.MAP_CONFIG || {});
 const areaById = id => MAP.areas.find(a => a.id === id);
 
 const $ = id => document.getElementById(id);
@@ -942,8 +942,26 @@ const SHELL_SPRITE = sprite(60, 54, 30, 46, g => {
 });
 
 /* ───────────── 바닥(타일) 그리기 ───────────── */
-const T = MAP.tile, HW = T.w / 2, HH = T.h / 2, OX = MAP.width / 2, OY = T.top;
-const CORNER = { N: [OX, OY], E: [OX + T.count * HW, OY + T.count * HH], S: [OX, OY + T.count * T.h], W: [OX - T.count * HW, OY + T.count * HH] };
+let T, HW, HH, OX, OY, CORNER;
+function setupTiles() { // 기본 그림(타일 섬)용 값 계산
+  T = MAP.tile || DEFAULT_MAP.tile; HW = T.w / 2; HH = T.h / 2; OX = MAP.width / 2; OY = T.top;
+  CORNER = { N: [OX, OY], E: [OX + T.count * HW, OY + T.count * HH], S: [OX, OY + T.count * T.h], W: [OX - T.count * HW, OY + T.count * HH] };
+}
+setupTiles();
+// 다각형 안에 있는지
+function inPoly(pts, x, y) {
+  let inside = false;
+  for (let i = 0, k = pts.length - 1; i < pts.length; k = i++) {
+    const [xi, yi] = pts[i], [xk, yk] = pts[k];
+    if ((yi > y) !== (yk > y) && x < (xk - xi) * (y - yi) / (yk - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+// 걸을 수 있는 곳인지: map_config.js 에 walkable(다각형)이 있으면 그걸, 없으면 기본 마름모 섬
+function walkableAt(x, y, margin) {
+  if (Array.isArray(MAP.walkable) && MAP.walkable.length) return MAP.walkable.some(w => w.poly ? inPoly(w.poly, x, y) : w.ellipse ? inEllipse(w.ellipse, x, y) : false);
+  return onIsland(x, y, margin);
+}
 function toTile(x, y) { const a = (x - OX) / HW, b = (y - OY) / HH; return { i: (a + b) / 2, j: (b - a) / 2 }; }
 function onIsland(x, y, margin) { const { i, j } = toTile(x, y), m = margin || 0; return i > m && j > m && i < T.count - m && j < T.count - m; }
 function distToSeg(px, py, a, b) {
@@ -1121,7 +1139,7 @@ function buildWorld() {
 /* ───────────── 충돌 ───────────── */
 function lockedAreaAt(x, y) { return ZONES.some((zn, i) => !zoneUnlocked(i) && areaById(zn.area) && inEllipse(areaById(zn.area), x, y)); }
 function blocked(x, y, who) {
-  if (!onIsland(x, y, 1.15)) return true;
+  if (!walkableAt(x, y, 1.15)) return true;
   if (lockedAreaAt(x, y)) return true;
   return colliders.some(c => (who !== 'npc' || c.from !== 'npc') && inEllipse(c, x, y));
 }
@@ -1414,7 +1432,7 @@ function customerSpot(areaId) {
   const a = areaById(areaId);
   for (let k = 0; k < 40; k++) {
     const ang = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.82, x = a.x + Math.cos(ang) * a.rx * r, y = a.y + Math.sin(ang) * a.ry * r;
-    if (onIsland(x, y, 1.15) && !colliders.some(c => inEllipse(c, x, y))) return { x, y };
+    if (walkableAt(x, y, 1.15) && !colliders.some(c => inEllipse(c, x, y))) return { x, y };
   }
   return { x: a.x, y: a.y + a.ry * 0.5 };
 }
@@ -1471,7 +1489,7 @@ function buildShells() {
     let spot = null;
     for (let k = 0; k < 80 && !spot; k++) {
       const ang = rand() * Math.PI * 2, r = 0.25 + rand() * 0.65, x = a.x + Math.cos(ang) * a.rx * r, y = a.y + Math.sin(ang) * a.ry * r;
-      if (colliders.some(c => inEllipse({ x: c.x, y: c.y, rx: c.rx + 40, ry: c.ry + 20 }, x, y)) || !onIsland(x, y, 1.3) || shells.some(s => Math.hypot(s.x - x, s.y - y) < 160)) continue;
+      if (colliders.some(c => inEllipse({ x: c.x, y: c.y, rx: c.rx + 40, ry: c.ry + 20 }, x, y)) || !walkableAt(x, y, 1.3) || shells.some(s => Math.hypot(s.x - x, s.y - y) < 160)) continue;
       spot = { x, y };
     }
     if (!spot) spot = { x: a.x + (rand() - .5) * a.rx, y: a.y + (rand() - .5) * a.ry * 0.5 };
@@ -1769,7 +1787,14 @@ function drawGate(g, gt, t) {
 }
 function drawEntity(g, it, t) {
   if (it.kind === 'static') { const sp = getSprite(it.e.type); g.drawImage(sp.c, it.e.x - sp.ax, it.e.y - sp.ay); return; }
-  if (it.kind === 'occ') { const o = it.e; g.drawImage(bgImg, o.x, o.y, o.w, o.h, o.x, o.y, o.w, o.h); return; }
+  if (it.kind === 'occ') {
+    const o = it.e, k = MAP.backgroundScale || 1;
+    if (o.ellipse) {
+      const e = o.ellipse; g.save(); g.beginPath(); g.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, Math.PI * 2); g.clip();
+      g.drawImage(bgImg, (e.x - e.rx) / k, (e.y - e.ry) / k, e.rx * 2 / k, e.ry * 2 / k, e.x - e.rx, e.y - e.ry, e.rx * 2, e.ry * 2); g.restore();
+    } else g.drawImage(bgImg, o.x / k, o.y / k, o.w / k, o.h / k, o.x, o.y, o.w, o.h);
+    return;
+  }
   if (it.kind === 'gate') return drawGate(g, it.e, t);
   if (it.kind === 'shell') { const s = it.e, b = Math.sin(t * 2.6 + s.phase) * 5; g.drawImage(SHELL_SPRITE.c, s.x - SHELL_SPRITE.ax, s.y - SHELL_SPRITE.ay - 8 - b);
     const sp = 0.5 + 0.5 * Math.sin(t * 4 + s.phase); g.fillStyle = 'rgba(255,255,255,' + sp + ')'; g.font = '18px ' + FONT; g.fillText('✦', s.x + 14, s.y - 46 - b); return; }
@@ -1827,18 +1852,24 @@ function drawDebug(g) {
   g.lineWidth = 3;
   MAP.areas.forEach(a => { ell(g, a.x, a.y, a.rx, a.ry, 'rgba(60,120,255,.08)', '#3c78ff', 3); g.fillStyle = '#3c78ff'; g.font = '22px ' + FONT; g.textAlign = 'center'; g.fillText(a.id + ' (' + a.x + ',' + a.y + ')', a.x, a.y); });
   colliders.forEach(c => ell(g, c.x, c.y, c.rx, c.ry, 'rgba(255,60,60,.18)', '#ff3c3c', 2));
-  (MAP.occluders || []).forEach(o => { g.strokeStyle = '#ff9f1c'; g.strokeRect(o.x, o.y, o.w, o.h); g.beginPath(); g.moveTo(o.x, o.baseY); g.lineTo(o.x + o.w, o.baseY); g.stroke(); });
+  (MAP.walkable || []).forEach(w => { if (w.poly) poly(g, w.poly, 'rgba(0,200,120,.12)', '#00c07a', 2); });
+  (MAP.occluders || []).forEach(o => {
+    g.strokeStyle = '#ff9f1c'; g.lineWidth = 3;
+    if (o.ellipse) ell(g, o.ellipse.x, o.ellipse.y, o.ellipse.rx, o.ellipse.ry, null, '#ff9f1c', 3); else g.strokeRect(o.x, o.y, o.w, o.h);
+    const x0 = o.ellipse ? o.ellipse.x - o.ellipse.rx : o.x, w = o.ellipse ? o.ellipse.rx * 2 : o.w;
+    g.setLineDash([8, 6]); g.beginPath(); g.moveTo(x0, o.baseY); g.lineTo(x0 + w, o.baseY); g.stroke(); g.setLineDash([]);
+  });
   Object.entries(MAP.npcs).forEach(([k, p]) => { ell(g, p.x, p.y, 8, 8, '#ffd400', OL, 2); g.fillStyle = '#5b4636'; g.font = '16px ' + FONT; g.fillText(k, p.x, p.y + 24); });
   gates.forEach(gt => ell(g, gt.x, gt.y, 10, 10, '#00c07a', OL, 2));
-  const { N, E, S, W } = CORNER; poly(g, [N, E, S, W], null, '#00c07a', 2);
+  if (!MAP.walkable) { const { N, E, S, W } = CORNER; poly(g, [N, E, S, W], null, '#00c07a', 2); }
 }
 function render(t) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawSea(t);
   const z = cam.zoom * DPR;
   ctx.setTransform(z, 0, 0, z, DPR * (VW / 2 - cam.x * cam.zoom), DPR * (VH / 2 - cam.y * cam.zoom));
-  drawFoam(ctx, t);
-  if (useBgImage) ctx.drawImage(bgImg, 0, 0); else ctx.drawImage(groundCanvas, 0, 0);
+  if (useBgImage) ctx.drawImage(bgImg, 0, 0, MAP.width, MAP.height);
+  else { drawFoam(ctx, t); ctx.drawImage(groundCanvas, 0, 0); }
   // 보이는 범위만 그리기
   const tl = toWorld(-300, -400), br = toWorld(VW + 300, VH + 500), inView = (x, y) => x > tl.x && x < br.x && y > tl.y && y < br.y;
   const list = [];
@@ -1882,7 +1913,13 @@ let worldReady; const worldBuilt = new Promise(r => { worldReady = r; });
 function loadBackgroundThenStart() {
   if (!MAP.background) return startGame();
   const img = new Image(); let done = false;
-  const go = ok => { if (done) return; done = true; if (ok) { bgImg = img; useBgImage = true; } startGame(); };
+  const go = ok => {
+    if (done) return; done = true;
+    if (ok) { bgImg = img; useBgImage = true; const k = MAP.backgroundScale || 1; MAP.width = img.naturalWidth * k; MAP.height = img.naturalHeight * k; }
+    else if (window.MAP_CONFIG && window.MAP_CONFIG.walkable) { console.warn('배경 그림을 못 불러와 기본 마을로 진행합니다.'); MAP = Object.assign({}, DEFAULT_MAP); setupTiles(); }
+    cam.x = MAP.playerStart.x; cam.y = MAP.playerStart.y;
+    startGame();
+  };
   img.onload = () => go(img.naturalWidth > 0); img.onerror = () => go(false);
   setTimeout(() => go(false), 4000);
   img.src = MAP.background;

@@ -14,8 +14,8 @@
 | 파일 | 역할 |
 |---|---|
 | `index.html` | 게임 전체 (상단 ★설정 영역★에 NPC·대사·보상·칭호·소리 등 한글 주석) |
-| `map_config.js` | 맵 데이터: 맵 크기, 배경 그림 경로, 구역(타원), NPC 좌표, 구역 문(포털), 길, 건물·소품, 충돌 영역, 가림 영역 |
-| `assets/map_bg.png` | (선택) 배경 맵 일러스트. 있으면 자동 사용, 없으면 캔버스로 직접 그린 쿼터뷰 마을로 폴백 |
+| `map_config.js` | 맵 데이터(그림 기준, 게임 좌표 = 그림 픽셀×2): 배경·배율, 걸을 수 있는 곳(walkable 다각형), 구역(타원), NPC·학습관·구역 문 좌표, 충돌(colliders 타원), 가림(occluders 타원, baseY) |
+| `assets/map_bg.png` | 배경 맵 일러스트(1774×887, 게임에서 backgroundScale 2배). 못 불러오면 index.html 기본 맵(캔버스로 그린 마을)으로 자동 전환 |
 | `quizzes.json` | 교육 원본 (요약카드·퀴즈·고객 응대(롤플레잉)·꿀팁). .gitignore로 배포 제외 |
 | `quizzes.lock.js` | 암호화된 교육 내용 (배포용) |
 | `퀴즈잠금.bat`, `tools/lock-quizzes.mjs` | quizzes.json → quizzes.lock.js 암호화 |
